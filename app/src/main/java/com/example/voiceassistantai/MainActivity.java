@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.AlarmClock;
 import android.provider.MediaStore;
@@ -39,7 +40,7 @@ public class MainActivity extends AppCompatActivity {
     private final ActivityResultLauncher<String[]> permissionLauncher = registerForActivityResult(
             new ActivityResultContracts.RequestMultiplePermissions(),
             result -> {
-                // Permissions handled
+                startAssistantService();
             }
     );
 
@@ -47,6 +48,12 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+
+        // Allow app to show over lock screen
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true);
+            setTurnScreenOn(true);
+        }
 
         recyclerViewChat = findViewById(R.id.recyclerViewChat);
         etMessage = findViewById(R.id.etMessage);
@@ -72,7 +79,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // Initial welcome message from AI
-        addAiMessage("Hello! I am your AI Mobile Assistant. I can open ANY app on your phone, make calls, adjust settings, take photos, and answer questions. How can I help you?");
+        addAiMessage("Hello! I am your AI Mobile Assistant. Say \"Hi Spy\" anytime to wake me up. I can open ANY app, make calls, adjust settings, and answer questions.");
 
         btnSend.setOnClickListener(v -> {
             String text = etMessage.getText().toString().trim();
@@ -84,6 +91,11 @@ public class MainActivity extends AppCompatActivity {
         });
 
         btnSpeak.setOnClickListener(v -> listen());
+
+        // Check if triggered by wake word
+        if (getIntent().getBooleanExtra("AUTO_LISTEN", false)) {
+            listen();
+        }
     }
 
     private void requestAppPermissions() {
@@ -97,9 +109,25 @@ public class MainActivity extends AppCompatActivity {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
             permissionsNeeded.add(Manifest.permission.CALL_PHONE);
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                permissionsNeeded.add(Manifest.permission.POST_NOTIFICATIONS);
+            }
+        }
 
         if (!permissionsNeeded.isEmpty()) {
             permissionLauncher.launch(permissionsNeeded.toArray(new String[0]));
+        } else {
+            startAssistantService();
+        }
+    }
+
+    private void startAssistantService() {
+        Intent serviceIntent = new Intent(this, VoiceAssistantService.class);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(serviceIntent);
+        } else {
+            startService(serviceIntent);
         }
     }
 
@@ -120,7 +148,7 @@ public class MainActivity extends AppCompatActivity {
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault());
-        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Give a command or ask something...");
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Listening for your command...");
         try {
             startActivityForResult(intent, 100);
         } catch (Exception e) {
@@ -196,9 +224,9 @@ public class MainActivity extends AppCompatActivity {
             addAiMessage("Opening Dialer...");
             startActivity(intent);
         } else if (command.contains("who are you") || command.contains("what can you do")) {
-            addAiMessage("I am your mobile control AI assistant! I can open ANY app on your phone by name, make calls to anyone, adjust Wi-Fi or Bluetooth settings, take photos, set alarms, and search the web.");
+            addAiMessage("I am your mobile control AI assistant! Say 'Hi Spy' anytime to wake me up. I can open ANY app, make calls, adjust settings, and more.");
         } else {
-            addAiMessage("I understand: \"" + command + "\". You can tell me to open any app (e.g. \"open Spotify\"), make calls, or change settings!");
+            addAiMessage("I understand: \"" + command + "\". You can tell me to open any app, make calls, or change settings!");
         }
     }
 
@@ -245,7 +273,6 @@ public class MainActivity extends AppCompatActivity {
             addAiMessage("Calling " + target + "...");
             startActivity(intent);
         } else {
-            // Open dialer or search contacts
             Intent intent = new Intent(Intent.ACTION_DIAL);
             addAiMessage("Opening dialer for " + target + "...");
             startActivity(intent);
