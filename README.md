@@ -1,14 +1,18 @@
-# Voice Assistant AI (Android)
+# ChatGPT Voice Assistant (Android)
 
-An Android Voice Assistant application built with Java, featuring speech-to-text recognition, text-to-speech feedback, and voice commands (greeting, checking current time, and opening WhatsApp).
+A ChatGPT-style conversational Android application built with Java, featuring a chat message history UI (RecyclerView chat bubbles), text input, voice-to-text speech recognition, Text-to-Speech (TTS) voice responses, and smart conversational AI commands.
 
 ## Features
-- **Speech Recognition**: Listen to user voice commands using Android's built-in `RecognizerIntent`.
-- **Text-to-Speech (TTS)**: Voice responses feedback to user commands.
-- **Voice Commands**:
-  - *"Hello"* -> Greets the user.
-  - *"Time"* -> Speaks the current time.
-  - *"Open WhatsApp"* -> Launches WhatsApp (with Android 11+ package visibility query support).
+- **Conversational Chat UI**: Chat bubbles interface displaying conversation history between User and AI Assistant.
+- **Dual Input Modes**:
+  - Type messages using the keyboard and Send button.
+  - Speak queries using the voice microphone button (Speech-to-Text).
+- **Text-to-Speech (TTS)**: AI responses are spoken aloud automatically.
+- **Smart AI Commands**:
+  - *"Hello / Hi"* -> Friendly AI greeting.
+  - *"Time"* -> Announces the current time.
+  - *"Open WhatsApp"* -> Launches WhatsApp.
+  - General conversational responses.
 - **Modern Android Support**: Configured for Android SDK 37 (API 24+ minSdk), Material Components, and AppCompat.
 
 ## Getting Started
@@ -17,7 +21,7 @@ An Android Voice Assistant application built with Java, featuring speech-to-text
    git clone https://github.com/25ag1a6681-cell/VoiceAssistantAI.git
    ```
 2. Open the project in Android Studio.
-3. Sync Gradle and run the app on an Android device or emulator with microphone support and Google App installed (for speech recognition).
+3. Sync Gradle and run the app on an Android device or emulator with microphone support.
 
 ## Permissions
-- `android.permission.RECORD_AUDIO`: Required to record audio for voice recognition.
+- `android.permission.RECORD_AUDIO`: Required for voice speech recognition.
