@@ -1,6 +1,9 @@
 package com.example.voiceassistantai;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.AlarmClock;
@@ -12,7 +15,10 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -29,6 +35,13 @@ public class MainActivity extends AppCompatActivity {
     private TextToSpeech tts;
     private List<ChatMessage> messageList;
     private ChatAdapter chatAdapter;
+
+    private final ActivityResultLauncher<String[]> permissionLauncher = registerForActivityResult(
+            new ActivityResultContracts.RequestMultiplePermissions(),
+            result -> {
+                // Permissions handled
+            }
+    );
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,6 +60,8 @@ public class MainActivity extends AppCompatActivity {
         recyclerViewChat.setLayoutManager(layoutManager);
         recyclerViewChat.setAdapter(chatAdapter);
 
+        requestAppPermissions();
+
         tts = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) {
                 int result = tts.setLanguage(Locale.US);
@@ -57,7 +72,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // Initial welcome message from AI
-        addAiMessage("Hello! I am your AI Mobile Assistant. I can control apps, settings, alarms, camera, and answer questions. How can I help you?");
+        addAiMessage("Hello! I am your AI Mobile Assistant. I can open ANY app on your phone, make calls, adjust settings, take photos, and answer questions. How can I help you?");
 
         btnSend.setOnClickListener(v -> {
             String text = etMessage.getText().toString().trim();
@@ -69,6 +84,23 @@ public class MainActivity extends AppCompatActivity {
         });
 
         btnSpeak.setOnClickListener(v -> listen());
+    }
+
+    private void requestAppPermissions() {
+        List<String> permissionsNeeded = new ArrayList<>();
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            permissionsNeeded.add(Manifest.permission.RECORD_AUDIO);
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            permissionsNeeded.add(Manifest.permission.READ_CONTACTS);
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
+            permissionsNeeded.add(Manifest.permission.CALL_PHONE);
+        }
+
+        if (!permissionsNeeded.isEmpty()) {
+            permissionLauncher.launch(permissionsNeeded.toArray(new String[0]));
+        }
     }
 
     private void addUserMessage(String message) {
@@ -122,22 +154,10 @@ public class MainActivity extends AppCompatActivity {
             String amPm = calendar.get(Calendar.AM_PM) == Calendar.AM ? "AM" : "PM";
             if (hour == 0) hour = 12;
             addAiMessage("Current time is " + hour + " " + (minute == 0 ? "o 'clock" : minute) + " " + amPm);
-        } else if (command.contains("open whatsapp")) {
-            Intent launch = getPackageManager().getLaunchIntentForPackage("com.whatsapp");
-            if (launch != null) {
-                addAiMessage("Opening WhatsApp...");
-                startActivity(launch);
-            } else {
-                addAiMessage("WhatsApp is not installed on this device.");
-            }
-        } else if (command.contains("open youtube")) {
-            Intent launch = getPackageManager().getLaunchIntentForPackage("com.google.android.youtube");
-            if (launch != null) {
-                addAiMessage("Opening YouTube...");
-                startActivity(launch);
-            } else {
-                addAiMessage("YouTube is not installed on this device.");
-            }
+        } else if (command.startsWith("open ") || command.startsWith("launch ")) {
+            openAppByName(command);
+        } else if (command.startsWith("call ")) {
+            makeCall(command);
         } else if (command.contains("open camera") || command.contains("take photo")) {
             Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             if (intent.resolveActivity(getPackageManager()) != null) {
@@ -171,14 +191,64 @@ public class MainActivity extends AppCompatActivity {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(query)));
             addAiMessage("Searching Google for " + (query.isEmpty() ? "anything" : query) + "...");
             startActivity(intent);
-        } else if (command.contains("call")) {
+        } else if (command.equals("call")) {
             Intent intent = new Intent(Intent.ACTION_DIAL);
             addAiMessage("Opening Dialer...");
             startActivity(intent);
         } else if (command.contains("who are you") || command.contains("what can you do")) {
-            addAiMessage("I am your mobile control AI assistant! I can open apps like WhatsApp or YouTube, adjust settings (Wi-Fi, Bluetooth), take photos, set alarms, make calls, search Google, and chat with you.");
+            addAiMessage("I am your mobile control AI assistant! I can open ANY app on your phone by name, make calls to anyone, adjust Wi-Fi or Bluetooth settings, take photos, set alarms, and search the web.");
         } else {
-            addAiMessage("I understand: \"" + command + "\". You can ask me to open apps, change settings, set alarms, or search the web!");
+            addAiMessage("I understand: \"" + command + "\". You can tell me to open any app (e.g. \"open Spotify\"), make calls, or change settings!");
+        }
+    }
+
+    private void openAppByName(String command) {
+        String appName = command.replace("open", "").replace("launch", "").trim();
+        if (appName.isEmpty()) {
+            addAiMessage("Which app would you like me to open?");
+            return;
+        }
+
+        PackageManager pm = getPackageManager();
+        List<ApplicationInfo> packages = pm.getInstalledApplications(0);
+        boolean found = false;
+
+        for (ApplicationInfo packageInfo : packages) {
+            String label = pm.getApplicationLabel(packageInfo).toString().toLowerCase();
+            if (label.contains(appName) || appName.contains(label)) {
+                Intent launchIntent = pm.getLaunchIntentForPackage(packageInfo.packageName);
+                if (launchIntent != null) {
+                    addAiMessage("Opening " + pm.getApplicationLabel(packageInfo) + "...");
+                    startActivity(launchIntent);
+                    found = true;
+                    break;
+                }
+            }
+        }
+
+        if (!found) {
+            addAiMessage("Sorry, I couldn't find an app named \"" + appName + "\".");
+        }
+    }
+
+    private void makeCall(String command) {
+        String target = command.replace("call", "").trim();
+        if (target.isEmpty()) {
+            Intent intent = new Intent(Intent.ACTION_DIAL);
+            addAiMessage("Opening Dialer...");
+            startActivity(intent);
+            return;
+        }
+
+        if (target.matches(".*\\d+.*")) {
+            Intent intent = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + target));
+            addAiMessage("Calling " + target + "...");
+            startActivity(intent);
+        } else {
+            // Open dialer or search contacts
+            Intent intent = new Intent(Intent.ACTION_DIAL);
+            addAiMessage("Opening dialer for " + target + "...");
+            startActivity(intent);
         }
     }
 
