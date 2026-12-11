@@ -1,7 +1,11 @@
 package com.example.voiceassistantai;
 
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.AlarmClock;
+import android.provider.MediaStore;
+import android.provider.Settings;
 import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
 import android.widget.Button;
@@ -53,7 +57,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // Initial welcome message from AI
-        addAiMessage("Hello! I am your ChatGPT Voice Assistant. How can I help you today?");
+        addAiMessage("Hello! I am your AI Mobile Assistant. I can control apps, settings, alarms, camera, and answer questions. How can I help you?");
 
         btnSend.setOnClickListener(v -> {
             String text = etMessage.getText().toString().trim();
@@ -84,7 +88,7 @@ public class MainActivity extends AppCompatActivity {
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault());
-        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Ask ChatGPT...");
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Give a command or ask something...");
         try {
             startActivityForResult(intent, 100);
         } catch (Exception e) {
@@ -110,7 +114,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void processCommand(String command) {
         if (command.contains("hello") || command.contains("hi")) {
-            addAiMessage("Hello! How can I assist you today?");
+            addAiMessage("Hello! How can I assist you with your device today?");
         } else if (command.contains("time")) {
             Calendar calendar = Calendar.getInstance();
             int hour = calendar.get(Calendar.HOUR);
@@ -126,12 +130,55 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 addAiMessage("WhatsApp is not installed on this device.");
             }
-        } else if (command.contains("who are you") || command.contains("what are you")) {
-            addAiMessage("I am a ChatGPT-style conversational voice assistant built for Android.");
-        } else if (command.contains("how are you")) {
-            addAiMessage("I'm doing great! Ready to help you with anything you need.");
+        } else if (command.contains("open youtube")) {
+            Intent launch = getPackageManager().getLaunchIntentForPackage("com.google.android.youtube");
+            if (launch != null) {
+                addAiMessage("Opening YouTube...");
+                startActivity(launch);
+            } else {
+                addAiMessage("YouTube is not installed on this device.");
+            }
+        } else if (command.contains("open camera") || command.contains("take photo")) {
+            Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            if (intent.resolveActivity(getPackageManager()) != null) {
+                addAiMessage("Opening Camera...");
+                startActivity(intent);
+            } else {
+                addAiMessage("Camera application not available.");
+            }
+        } else if (command.contains("wifi settings") || command.contains("open wifi")) {
+            addAiMessage("Opening Wi-Fi settings...");
+            startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));
+        } else if (command.contains("bluetooth settings") || command.contains("open bluetooth")) {
+            addAiMessage("Opening Bluetooth settings...");
+            startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+        } else if (command.contains("device settings") || command.contains("open settings")) {
+            addAiMessage("Opening Device Settings...");
+            startActivity(new Intent(Settings.ACTION_SETTINGS));
+        } else if (command.contains("set alarm")) {
+            Intent intent = new Intent(AlarmClock.ACTION_SET_ALARM)
+                    .putExtra(AlarmClock.EXTRA_MESSAGE, "Voice Assistant Alarm")
+                    .putExtra(AlarmClock.EXTRA_HOUR, 8)
+                    .putExtra(AlarmClock.EXTRA_MINUTES, 0);
+            if (intent.resolveActivity(getPackageManager()) != null) {
+                addAiMessage("Setting alarm for 8 AM...");
+                startActivity(intent);
+            } else {
+                addAiMessage("Clock app not found.");
+            }
+        } else if (command.contains("search") || command.contains("google")) {
+            String query = command.replace("search", "").replace("google", "").trim();
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(query)));
+            addAiMessage("Searching Google for " + (query.isEmpty() ? "anything" : query) + "...");
+            startActivity(intent);
+        } else if (command.contains("call")) {
+            Intent intent = new Intent(Intent.ACTION_DIAL);
+            addAiMessage("Opening Dialer...");
+            startActivity(intent);
+        } else if (command.contains("who are you") || command.contains("what can you do")) {
+            addAiMessage("I am your mobile control AI assistant! I can open apps like WhatsApp or YouTube, adjust settings (Wi-Fi, Bluetooth), take photos, set alarms, make calls, search Google, and chat with you.");
         } else {
-            addAiMessage("That's interesting! As your AI assistant, I'm here to help answer questions, tell time, or open apps.");
+            addAiMessage("I understand: \"" + command + "\". You can ask me to open apps, change settings, set alarms, or search the web!");
         }
     }
 
