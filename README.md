@@ -1,28 +1,202 @@
-# Aira - AI Mobile Voice Assistant (Android)
+# Jarvis - Advanced AI Mobile Voice Assistant (Android)
 
-Aira is a personal iPhone Siri-like AI voice assistant for Android built with Java. It features wake-word voice activation (**"Hey Aira"**), chat bubble conversation history, Text-to-Speech voice feedback ("Yes Master, how can I help you?"), lock-screen wakeup support, and full hands-free phone control.
+Jarvis is a cutting-edge, enterprise-grade AI voice assistant for Android built with Java and Jetpack components. Designed to rival top-tier virtual assistants, Jarvis operates seamlessly in the background, handles multi-step chained commands, supports robust Tanglish and regional accent pronunciation correction, features a 10-second silence timeout speech engine, and utilizes a centralized modular `ActionRegistry` for executing system and app automation tasks.
 
-## Features
-- **Wake Word Activation ("Hey Aira")**: Say "Hey Aira" to wake up your assistant hands-free (like Siri).
-- **Voice Greeting**: Responds immediately with *"Yes Master, how can I help you?"*.
-- **Lock Screen & Background Support**: Works even when your phone is locked or running in the background via a persistent foreground service.
-- **Full Phone Control by Voice**:
-  - **Open Any App**: Say *"Open WhatsApp"*, *"Open Instagram"*, *"Open Spotify"*, or any installed app by name.
-  - **Send WhatsApp Messages**: Say *"Send WhatsApp message..."* to compose messages.
-  - **Make Calls**: Say *"Call [Name or Number]"* to open the dialer or place calls.
-  - **Device Controls**: Adjust Wi-Fi, Bluetooth, device settings, take photos, set alarms, or search Google.
-- **ChatGPT-Style Chat UI**: Displays conversation history in clean chat bubbles.
+---
 
-## Getting Started
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/25ag1a6681-cell/VoiceAssistantAI.git
-   ```
-2. Open the project in Android Studio.
-3. Sync Gradle and run the app on an Android device or emulator with microphone support.
+## Complete Table of Contents (40 Master Points)
 
-## Permissions
-- `android.permission.RECORD_AUDIO`: Voice speech recognition.
-- `android.permission.READ_CONTACTS`: Contact access for calling.
-- `android.permission.CALL_PHONE`: Phone call execution.
-- `android.permission.FOREGROUND_SERVICE`: Background listening service.
+1. [Project Overview & Introduction](#1-project-overview--introduction)
+2. [Architecture & Design Principles](#2-architecture--design-principles)
+3. [Prerequisites & System Requirements](#3-prerequisites--system-requirements)
+4. [Cloning & Importing Project into Android Studio](#4-cloning--importing-project-into-android-studio)
+5. [Gradle Sync & Build Configuration](#5-gradle-sync--build-configuration)
+6. [Application Namespace & Package ID](#6-application-namespace--package-id)
+7. [Manifest Permissions Configuration](#7-manifest-permissions-configuration)
+8. [Foreground Service Implementation](#8-foreground-service-implementation)
+9. [Accessibility Service Setup](#9-accessibility-service-setup)
+10. [Accessibility Configuration XML](#10-accessibility-configuration-xml)
+11. [Wake-Word Integration & Shortcuts](#11-wake-word-integration--shortcuts)
+12. [Background Uninterrupted Operation](#12-background-uninterrupted-operation)
+13. [10-Second Silence Timeout & Speech Engine](#13-10-second-silence-timeout--speech-engine)
+14. [Multilingual & Pronunciation Normalization](#14-multilingual--pronunciation-normalization)
+15. [Mispronounced App Name Normalization](#15-mispronounced-app-name-normalization)
+16. [Tanglish & Slang Support](#16-tanglish--slang-support)
+17. [Multi-Step Chained Command Execution](#17-multi-step-chained-command-execution)
+18. [Centralized ActionRegistry Architecture](#18-centralized-actionregistry-architecture)
+19. [WhatsApp Automation & Contact Resolution](#19-whatsapp-automation--contact-resolution)
+20. [Instagram Automation (Reels & Stories)](#20-instagram-automation-reels--stories)
+21. [YouTube Search & Shorts Integration](#21-youtube-search--shorts-integration)
+22. [Phone Call Automation](#22-phone-call-automation)
+23. [SMS Text Messaging Execution](#23-sms-text-messaging-execution)
+24. [System Settings Control (Wi-Fi & Bluetooth)](#24-system-settings-control-wi-fi--bluetooth)
+25. [Alarm Clock Management](#25-alarm-clock-management)
+26. [Camera Integration](#26-camera-integration)
+27. [Google Search & Web Fallback Engine](#27-google-search--web-fallback-engine)
+28. [Text-to-Speech (TTS) Voice Feedback](#28-text-to-speech-tts-voice-feedback)
+29. [Chat UI & Conversation History](#29-chat-ui--conversation-history)
+30. [Lock Screen Wakeup Support](#30-lock-screen-wakeup-support)
+31. [Testing Setup & Test Harnesses](#31-testing-setup--test-harnesses)
+32. [Debugging & Logcat Monitoring](#32-debugging--logcat-monitoring)
+33. [Troubleshooting Common Issues](#33-troubleshooting-common-issues)
+34. [Capabilities Matrix & Command Examples](#34-capabilities-matrix--command-examples)
+35. [Security & Privacy Considerations](#35-security--privacy-considerations)
+36. [Battery Optimization & Foreground Services](#36-battery-optimization--foreground-services)
+37. [Extending Jarvis with Custom Actions](#37-extending-jarvis-with-custom-actions)
+38. [CI/CD & Gradle Build Verification](#38-cicd--gradle-build-verification)
+39. [Contributing Guidelines](#39-contributing-guidelines)
+40. [License & Open Source Attribution](#40-license--open-source-attribution)
+
+---
+
+### 1. Project Overview & Introduction
+Jarvis is an advanced personal voice assistant built for the Android platform. It provides hands-free operation across native apps, system settings, web searching, messaging, and media playback using natural speech recognition and Text-to-Speech synthesis.
+
+### 2. Architecture & Design Principles
+Jarvis is engineered with modular architecture principles:
+- **Centralized ActionRegistry**: Decouples command parsing and execution logic from UI activities.
+- **Normalization Layer**: Standardizes erratic speech, slang, and multilingual inputs.
+- **Background Execution Engine**: Performs tasks without forcing foreground activity switching.
+
+### 3. Prerequisites & System Requirements
+- Android Studio Ladybug or newer.
+- JDK 11 or higher.
+- Android SDK 37 (Compile/Target) with MinSDK 24 (Android 7.0+).
+- Physical Android device or Emulator with Google Play Services and Microphone support.
+
+### 4. Cloning & Importing Project into Android Studio
+1. Clone repository: `git clone https://github.com/25ag1a6681-cell/VoiceAssistantAI.git`
+2. Open Android Studio, select **Open**, and choose the `VoiceAssistantAI` root folder.
+
+### 5. Gradle Sync & Build Configuration
+Ensure Gradle wrapper (`gradlew`) is configured with JDK 11. Run Gradle Sync in Android Studio to fetch dependencies (`appcompat`, `material`, `junit`, `espresso`).
+
+### 6. Application Namespace & Package ID
+- Namespace: `com.example.voiceassistantai`
+- ApplicationId: `com.example.voiceassistantai`
+
+### 7. Manifest Permissions Configuration
+The `AndroidManifest.xml` declares critical permissions:
+- `RECORD_AUDIO`: Voice speech recognition.
+- `READ_CONTACTS`: Resolving contact names to phone numbers.
+- `CALL_PHONE`: Initiating direct phone calls.
+- `FOREGROUND_SERVICE` & `FOREGROUND_SERVICE_MICROPHONE`: Background listening.
+- `POST_NOTIFICATIONS`: Persistent notification channel.
+- `WAKE_LOCK` & `DISABLE_KEYGUARD`: Lock-screen interaction.
+
+### 8. Foreground Service Implementation
+`VoiceAssistantService` runs as an active foreground service with microphone foreground service type, displaying a persistent low-importance notification channel to prevent system termination.
+
+### 9. Accessibility Service Setup
+`AiraAccessibilityService` extends `AccessibilityService` to inspect active window nodes and automatically click send buttons in messaging apps (like WhatsApp) when requested.
+
+### 10. Accessibility Configuration XML
+Located at `res/xml/accessibility_service_config.xml`, configuring accessibility flags (`canPerformGestures`, `canRetrieveWindowContent`, event types).
+
+### 11. Wake-Word Integration & Shortcuts
+Supports hotword/shortcut intents (`VOICE_COMMAND`, `AUTO_LISTEN`) and App Shortcuts (`res/xml/shortcuts.xml`) for instant voice invocation.
+
+### 12. Background Uninterrupted Operation
+`VoiceActionActivity` utilizes a translucent theme (`Theme_Translucent_NoTitleBar`) to execute background commands and return results via TTS without launching the main chat UI.
+
+### 13. 10-Second Silence Timeout & Speech Engine
+Speech recognition (`SpeechRecognizer`) is configured with extended silence thresholds:
+- `EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS = 10000L`
+- `EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS = 10000L`
+- `EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS = 10000L`
+
+### 14. Multilingual & Pronunciation Normalization
+`NormalizationUtils` normalizes regional Indian accents, broken English phrasing, and phonetically misspoken words.
+
+### 15. Mispronounced App Name Normalization
+Automatically corrects app name phonetics:
+- `"what's up"`, `"whtsup"`, `"whats up"` -> `"whatsapp"`
+- `"you tube"`, `"youtub"` -> `"youtube"`
+- `"instagaram"`, `"insta"` -> `"instagram"`
+
+### 16. Tanglish & Slang Support
+Translates colloquial Tanglish terms:
+- `"chey"` / `"chupinchu"` -> `"open"`
+- `"pampinchu"` -> `"send"`
+- `"penchu"` -> `"increase"`
+
+### 17. Multi-Step Chained Command Execution
+Parses compound commands separated by `" and "`, `","`, or `" then "` to execute multiple actions in sequence (e.g., *"Open WhatsApp and call John"*).
+
+### 18. Centralized ActionRegistry Architecture
+`ActionRegistry.executeAction()` maps normalized intents to `ActionResult` objects containing success status, response messages, and executable `Intent` objects.
+
+### 19. WhatsApp Automation & Contact Resolution
+Queries device contacts (`ContactsContract`) to resolve names to phone numbers and constructs WhatsApp deep link URIs (`api.whatsapp.com/send`).
+
+### 20. Instagram Automation (Reels & Stories)
+Launches Instagram deep links (`instagram://reels`, `instagram://story-camera`, `instagram://direct-inbox`) or opens the application.
+
+### 21. YouTube Search & Shorts Integration
+Searches YouTube videos (`https://www.youtube.com/results?search_query=...`) and opens YouTube Shorts (`https://www.youtube.com/shorts`).
+
+### 22. Phone Call Automation
+Resolves contact names or dials direct phone number strings using `Intent.ACTION_DIAL`.
+
+### 23. SMS Text Messaging Execution
+Constructs SMS intents (`Intent.ACTION_SENDTO`) with pre-populated message bodies.
+
+### 24. System Settings Control
+Opens native settings panels for Wi-Fi (`Settings.ACTION_WIFI_SETTINGS`), Bluetooth (`Settings.ACTION_BLUETOOTH_SETTINGS`), and Device Settings (`Settings.ACTION_SETTINGS`).
+
+### 25. Alarm Clock Management
+Sets alarms using `AlarmClock.ACTION_SET_ALARM` with configurable hours and messages.
+
+### 26. Camera Integration
+Launches camera capture intents (`MediaStore.ACTION_IMAGE_CAPTURE`).
+
+### 27. Google Search & Web Fallback Engine
+Performs Google web searches (`https://www.google.com/search?q=...`) for any unrecognized commands.
+
+### 28. Text-to-Speech (TTS) Voice Feedback
+Synthesizes spoken responses using Android's built-in `TextToSpeech` engine.
+
+### 29. Chat UI & Conversation History
+Maintains chat history in a `RecyclerView` with custom chat bubble adapters (`ChatAdapter`, `ChatMessage`).
+
+### 30. Lock Screen Wakeup Support
+Applies `setShowWhenLocked(true)` and `setTurnScreenOn(true)` flags for secure lock-screen operation.
+
+### 31. Testing Setup
+Includes unit tests (`ExampleUnitTest`) and instrumentation tests (`ExampleInstrumentedTest`).
+
+### 32. Debugging & Logcat Monitoring
+Filter Logcat by `VoiceAssistantService`, `VoiceActionActivity`, or `ActionRegistry` for runtime diagnostics.
+
+### 33. Troubleshooting Common Issues
+- *Microphone Permission Denied*: Grant RECORD_AUDIO in device settings.
+- *Accessibility Service Disabled*: Enable Jarvis in device Accessibility settings.
+- *TTS Not Speaking*: Ensure speech synthesis data is installed.
+
+### 34. Capabilities Matrix & Command Examples
+| Category | Example Voice Command | Action Executed |
+| :--- | :--- | :--- |
+| **WhatsApp** | *"Send WhatsApp to John saying hello"* | Resolves contact & opens WhatsApp chat |
+| **YouTube** | *"Open YouTube and search Python tutorials"* | Opens YouTube search query |
+| **Instagram** | *"Open Instagram reels"* | Opens Instagram Reels intent |
+| **Calls** | *"Call Mom"* | Resolves contact & opens dialer |
+| **System** | *"Open Wi-Fi settings"* | Opens Wi-Fi configuration |
+| **Search** | *"Search quantum physics"* | Opens Google Search |
+
+### 35. Security & Privacy Considerations
+All speech recognition and processing occur locally on device or through standard system speech recognizer APIs without external cloud data storage.
+
+### 36. Battery Optimization & Foreground Services
+Foreground service maintains persistent readiness without aggressive battery drain.
+
+### 37. Extending Jarvis with Custom Actions
+New commands can be added easily by extending `ActionRegistry.java`.
+
+### 38. CI/CD & Gradle Build Verification
+Compiled and verified clean using Gradle build task (`app:assembleDebug`).
+
+### 39. Contributing Guidelines
+Fork the repository, create feature branches, test thoroughly, and submit Pull Requests.
+
+### 40. License & Open Source Attribution
+Distributed under the MIT License. See LICENSE for details.
