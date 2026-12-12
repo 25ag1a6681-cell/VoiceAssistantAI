@@ -205,6 +205,18 @@ Filter Logcat by `VoiceAssistantService`, `VoiceActionActivity`, or `ActionRegis
 | **System** | *"Open Wi-Fi settings"* | Opens Wi-Fi configuration |
 | **Search** | *"Search quantum physics"* | Opens Google Search |
 
+### 34.5 Voice Interaction Service & Power Button Configuration
+- **VoiceInteractionService Architecture (`com.example.voiceassistantai.voice`)**:
+  - `JarvisVoiceInteractionService`: Handles system-level voice interaction service binding (`android.service.voice.VoiceInteractionService`).
+  - `JarvisSessionService`: Manages session lifecycle (`VoiceInteractionSessionService`).
+  - `JarvisVoiceSession`: Implements background voice sessions with `setUiEnabled(false)` (API 26+) to ensure zero UI switching, zero blank/black screen, and persistent visibility of the user's active foreground app.
+  - `JarvisAudioEngine`: Manages `SpeechRecognizer` and `TextToSpeech` with 10-second silence timeout (`EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS = 10000L`).
+  - `JarvisCommandProcessor`: Integrates `ActionRegistry` and `NormalizationUtils` for multilingual, Tanglish, and multi-step command execution.
+- **Power Button & Default Assistant Setup**:
+  - Go to device **Settings > Apps > Default Apps > Digital Assistant App** (or Voice Assistant).
+  - Select **VoiceAssistantAI (Jarvis)** as the default assistant.
+  - Long-pressing the power button or saying "Hey Google / Jarvis trigger" will invoke Jarvis seamlessly in the background without stealing screen focus.
+
 ### 35. Security & Privacy Considerations
 All speech recognition and processing occur locally on device or through standard system speech recognizer APIs without external cloud data storage.
 
