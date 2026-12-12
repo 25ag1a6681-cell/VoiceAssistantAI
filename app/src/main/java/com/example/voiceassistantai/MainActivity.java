@@ -79,7 +79,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // Initial welcome message from AI
-        addAiMessage("Hello! I am Aira, your AI Mobile Assistant. I can execute any task: search YouTube, send WhatsApp & SMS messages, open any app, make calls, and control your phone. Tap the mic and tell me what to do!");
+        addAiMessage("Hello! I am Aira, your AI Mobile Assistant. Speak naturally—even if you make mistakes, I will understand and execute your tasks!");
 
         btnSend.setOnClickListener(v -> {
             String text = etMessage.getText().toString().trim();
@@ -148,7 +148,7 @@ public class MainActivity extends AppCompatActivity {
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault());
-        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Aira is listening for your task...");
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Aira is listening...");
         try {
             startActivityForResult(intent, 100);
         } catch (Exception e) {
@@ -173,26 +173,26 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void processCommand(String command) {
-        if (command.contains("hello") || command.contains("hi")) {
+        if (command.contains("hello") || command.contains("hi") || command.contains("hey")) {
             addAiMessage("Hello Master! How can I assist you today?");
-        } else if (command.contains("time")) {
+        } else if (command.contains("time") || command.contains("clock")) {
             Calendar calendar = Calendar.getInstance();
             int hour = calendar.get(Calendar.HOUR);
             int minute = calendar.get(Calendar.MINUTE);
             String amPm = calendar.get(Calendar.AM_PM) == Calendar.AM ? "AM" : "PM";
             if (hour == 0) hour = 12;
             addAiMessage("Current time is " + hour + " " + (minute == 0 ? "o 'clock" : minute) + " " + amPm);
-        } else if (command.contains("youtube search") || command.contains("search youtube") || command.contains("play on youtube")) {
-            searchYouTube(command);
-        } else if (command.contains("send whatsapp") || command.contains("whatsapp message")) {
+        } else if (command.contains("whatsapp") && (command.contains("message") || command.contains("send") || command.contains("chat"))) {
             sendWhatsAppMessage(command);
-        } else if (command.contains("send sms") || command.contains("text message") || command.contains("send text")) {
+        } else if (command.contains("sms") || command.contains("text")) {
             sendSmsMessage(command);
-        } else if (command.startsWith("open ") || command.startsWith("launch ")) {
+        } else if (command.contains("youtube") || (command.contains("play") && !command.contains("call"))) {
+            searchYouTube(command);
+        } else if (command.contains("open") || command.contains("launch") || command.contains("start")) {
             openAppByName(command);
-        } else if (command.startsWith("call ")) {
+        } else if (command.contains("call") || command.contains("dial")) {
             makeCall(command);
-        } else if (command.contains("open camera") || command.contains("take photo")) {
+        } else if (command.contains("camera") || command.contains("photo") || command.contains("picture")) {
             Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             if (intent.resolveActivity(getPackageManager()) != null) {
                 addAiMessage("Opening Camera...");
@@ -200,16 +200,16 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 addAiMessage("Camera application not available.");
             }
-        } else if (command.contains("wifi settings") || command.contains("open wifi")) {
+        } else if (command.contains("wifi")) {
             addAiMessage("Opening Wi-Fi settings...");
             startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));
-        } else if (command.contains("bluetooth settings") || command.contains("open bluetooth")) {
+        } else if (command.contains("bluetooth")) {
             addAiMessage("Opening Bluetooth settings...");
             startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
-        } else if (command.contains("device settings") || command.contains("open settings")) {
+        } else if (command.contains("setting")) {
             addAiMessage("Opening Device Settings...");
             startActivity(new Intent(Settings.ACTION_SETTINGS));
-        } else if (command.contains("set alarm")) {
+        } else if (command.contains("alarm") || command.contains("wake me up")) {
             Intent intent = new Intent(AlarmClock.ACTION_SET_ALARM)
                     .putExtra(AlarmClock.EXTRA_MESSAGE, "Aira Assistant Alarm")
                     .putExtra(AlarmClock.EXTRA_HOUR, 8)
@@ -220,31 +220,28 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 addAiMessage("Clock app not found.");
             }
-        } else if (command.contains("search") || command.contains("google")) {
-            String query = command.replace("search", "").replace("google", "").trim();
+        } else if (command.contains("search") || command.contains("google") || command.contains("find")) {
+            String query = command.replace("search", "").replace("google", "").replace("find", "").trim();
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(query)));
             addAiMessage("Searching Google for " + (query.isEmpty() ? "anything" : query) + "...");
             startActivity(intent);
-        } else if (command.equals("call")) {
-            Intent intent = new Intent(Intent.ACTION_DIAL);
-            addAiMessage("Opening Dialer...");
-            startActivity(intent);
-        } else if (command.contains("who are you") || command.contains("what can you do")) {
-            addAiMessage("I am Aira, your personal AI voice assistant! I can search YouTube, send WhatsApp and SMS messages to contacts, open any app, make calls, change settings, and search the web.");
         } else {
-            addAiMessage("Master, I understand: \"" + command + "\". You can tell me to search YouTube, send messages, open apps, or make calls!");
+            // Intelligent fallback: Smart Google Search for any unrecognized query or mistake
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(command)));
+            addAiMessage("Searching the web for: \"" + command + "\"...");
+            startActivity(intent);
         }
     }
 
     private void searchYouTube(String command) {
-        String query = command.replace("youtube search", "").replace("search youtube for", "").replace("search youtube", "").replace("play on youtube", "").replace("play", "").trim();
+        String query = command.replace("youtube", "").replace("play", "").replace("search", "").replace("for", "").replace("on", "").trim();
         Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(query)));
         addAiMessage("Searching YouTube for " + (query.isEmpty() ? "videos" : query) + "...");
         startActivity(intent);
     }
 
     private void openAppByName(String command) {
-        String appName = command.replace("open", "").replace("launch", "").trim();
+        String appName = command.replace("open", "").replace("launch", "").replace("start", "").trim();
         if (appName.isEmpty()) {
             addAiMessage("Which app would you like me to open?");
             return;
@@ -268,12 +265,15 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (!found) {
-            addAiMessage("Sorry Master, I couldn't find an app named \"" + appName + "\".");
+            // Intelligent fallback to web search if app not found
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(command)));
+            addAiMessage("App not found. Searching web for: \"" + command + "\"...");
+            startActivity(intent);
         }
     }
 
     private void makeCall(String command) {
-        String target = command.replace("call", "").trim();
+        String target = command.replace("call", "").replace("dial", "").replace("phone", "").trim();
         if (target.isEmpty()) {
             Intent intent = new Intent(Intent.ACTION_DIAL);
             addAiMessage("Opening Dialer...");
@@ -307,11 +307,11 @@ public class MainActivity extends AppCompatActivity {
             String[] parts = command.split("saying");
             if (parts.length > 1) {
                 messageText = parts[1].trim();
-                String prefix = parts[0].replace("send whatsapp message to", "").replace("whatsapp message to", "").replace("send message to", "").replace("message to", "").replace("to", "").trim();
+                String prefix = parts[0].replace("send whatsapp message to", "").replace("whatsapp message to", "").replace("send message to", "").replace("message to", "").replace("whatsapp", "").replace("send", "").replace("to", "").trim();
                 name = prefix;
             }
         } else {
-            String clean = command.replace("send whatsapp message", "").replace("whatsapp message", "").replace("send message", "").replace("message", "").trim();
+            String clean = command.replace("send whatsapp message", "").replace("whatsapp message", "").replace("send message", "").replace("message", "").replace("whatsapp", "").trim();
             String[] words = clean.split(" ", 2);
             if (words.length > 1) {
                 name = words[0].trim();
@@ -343,11 +343,11 @@ public class MainActivity extends AppCompatActivity {
             String[] parts = command.split("saying");
             if (parts.length > 1) {
                 messageText = parts[1].trim();
-                String prefix = parts[0].replace("send sms to", "").replace("text message to", "").replace("send text to", "").replace("to", "").trim();
+                String prefix = parts[0].replace("send sms to", "").replace("text message to", "").replace("send text to", "").replace("sms", "").replace("text", "").replace("to", "").trim();
                 name = prefix;
             }
         } else {
-            String clean = command.replace("send sms", "").replace("text message", "").replace("send text", "").trim();
+            String clean = command.replace("send sms", "").replace("text message", "").replace("send text", "").replace("sms", "").replace("text", "").trim();
             String[] words = clean.split(" ", 2);
             if (words.length > 1) {
                 name = words[0].trim();
