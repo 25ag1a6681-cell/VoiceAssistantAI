@@ -14,4 +14,14 @@ public class ExampleUnitTest {
     public void addition_isCorrect() {
         assertEquals(4, 2 + 2);
     }
+
+    @Test
+    public void testNormalizationUtils() {
+        assertEquals("whatsapp", NormalizationUtils.normalizeCommand("what's up"));
+        assertEquals("whatsapp", NormalizationUtils.normalizeCommand("whtsup"));
+        assertEquals("youtube", NormalizationUtils.normalizeCommand("you tube"));
+        assertEquals("instagram", NormalizationUtils.normalizeCommand("instagaram"));
+        assertEquals("open", NormalizationUtils.normalizeCommand("chey"));
+        assertEquals("send", NormalizationUtils.normalizeCommand("pampinchu"));
+    }
 }

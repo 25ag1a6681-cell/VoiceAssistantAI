@@ -75,6 +75,11 @@ public class ActionRegistry {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(query)));
             return new ActionResult(true, "Searching Google for " + (query.isEmpty() ? "anything" : query) + "...", intent);
         } else {
+            // Universal Fallback: check if command matches any installed app name before falling back to web search
+            ActionResult appResult = openAppByName(context, "open " + command);
+            if (appResult.isSuccess() && appResult.getIntent() != null) {
+                return appResult;
+            }
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(command)));
             return new ActionResult(true, "Searching the web for: \"" + command + "\"...", intent);
         }
@@ -128,8 +133,7 @@ public class ActionRegistry {
             }
         }
 
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(command)));
-        return new ActionResult(false, "App not found. Searching web for: \"" + command + "\"...", intent);
+        return new ActionResult(false, "App not found: " + appName, null);
     }
 
     private static ActionResult makeCall(Context context, String command) {

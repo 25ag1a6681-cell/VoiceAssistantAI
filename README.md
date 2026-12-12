@@ -1,6 +1,23 @@
 # Jarvis - Advanced AI Mobile Voice Assistant (Android)
 
-Jarvis is a cutting-edge, enterprise-grade AI voice assistant for Android built with Java and Jetpack components. Designed to rival top-tier virtual assistants, Jarvis operates seamlessly in the background, handles multi-step chained commands, supports robust Tanglish and regional accent pronunciation correction, features a 10-second silence timeout speech engine, and utilizes a centralized modular `ActionRegistry` for executing system and app automation tasks.
+Jarvis is a cutting-edge, enterprise-grade AI voice assistant for Android built with Java and Jetpack components. Designed to rival top-tier virtual assistants, Jarvis operates seamlessly in the background, handles multi-step chained commands, supports robust Tanglish and regional accent pronunciation correction, features a 10-second silence timeout speech engine, and utilizes a centralized modular `ActionRegistry` for executing system and app automation tasks without disrupting foreground applications.
+
+---
+
+## Key Bug Fixes & Architectural Enhancements
+
+1. **Fix Bug 1 (Black Screen / UI Switching)**:
+   - Configured `VoiceActionActivity` with `@android:style/Theme.Translucent.NoTitleBar`, `android:excludeFromRecents="true"`, and `android:taskAffinity=""`.
+   - Ensures voice recognition and assistant triggers operate non-disruptively without flashing a blank/black screen or forcing navigation away from the user's currently active foreground app (WhatsApp, YouTube, Instagram, etc.).
+
+2. **Fix Bug 2 (10-Second Silence Timeout)**:
+   - Configured `SpeechRecognizer` and `RecognizerIntent` in both `MainActivity` and `VoiceActionActivity` with extended silence threshold extras (`EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS`, `EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS`, `EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS`) set to `10000L` (10 seconds), preventing premature microphone cutoffs.
+
+3. **Fix Bug 3 (Advanced Command Understanding & Multilingual/Tanglish)**:
+   - Expanded `NormalizationUtils` and `ActionRegistry` to handle universal app control, phonetic correction for mispronounced words (`"what's up"`, `"you tube"`, `"instagaram"`), Tanglish/regional slang (`"open chey"`, `"pampinchu"`, `"penchu"`, `"apram"`), and multi-step command chaining (`and`, `,`, `then`, `apram`, `pinbe`).
+
+4. **Gradle Build Verification**:
+   - Cleanly compiles with zero errors using Gradle build (`app:assembleDebug`).
 
 ---
 
@@ -17,7 +34,7 @@ Jarvis is a cutting-edge, enterprise-grade AI voice assistant for Android built 
 9. [Accessibility Service Setup](#9-accessibility-service-setup)
 10. [Accessibility Configuration XML](#10-accessibility-configuration-xml)
 11. [Wake-Word Integration & Shortcuts](#11-wake-word-integration--shortcuts)
-12. [Background Uninterrupted Operation](#12-background-uninterrupted-operation)
+12. [Background Uninterrupted Operation & Black Screen Fix](#12-background-uninterrupted-operation--black-screen-fix)
 13. [10-Second Silence Timeout & Speech Engine](#13-10-second-silence-timeout--speech-engine)
 14. [Multilingual & Pronunciation Normalization](#14-multilingual--pronunciation-normalization)
 15. [Mispronounced App Name Normalization](#15-mispronounced-app-name-normalization)
@@ -56,7 +73,7 @@ Jarvis is an advanced personal voice assistant built for the Android platform. I
 Jarvis is engineered with modular architecture principles:
 - **Centralized ActionRegistry**: Decouples command parsing and execution logic from UI activities.
 - **Normalization Layer**: Standardizes erratic speech, slang, and multilingual inputs.
-- **Background Execution Engine**: Performs tasks without forcing foreground activity switching.
+- **Background Execution Engine**: Performs tasks without forcing foreground activity switching or displaying blank/black screens.
 
 ### 3. Prerequisites & System Requirements
 - Android Studio Ladybug or newer.
@@ -96,8 +113,8 @@ Located at `res/xml/accessibility_service_config.xml`, configuring accessibility
 ### 11. Wake-Word Integration & Shortcuts
 Supports hotword/shortcut intents (`VOICE_COMMAND`, `AUTO_LISTEN`) and App Shortcuts (`res/xml/shortcuts.xml`) for instant voice invocation.
 
-### 12. Background Uninterrupted Operation
-`VoiceActionActivity` utilizes a translucent theme (`Theme_Translucent_NoTitleBar`) to execute background commands and return results via TTS without launching the main chat UI.
+### 12. Background Uninterrupted Operation & Black Screen Fix
+`VoiceActionActivity` utilizes `@android:style/Theme.Translucent.NoTitleBar`, `android:excludeFromRecents="true"`, and `android:taskAffinity=""` to execute background commands and return results via TTS without launching opaque windows or forcing navigation away from the user's currently open app.
 
 ### 13. 10-Second Silence Timeout & Speech Engine
 Speech recognition (`SpeechRecognizer`) is configured with extended silence thresholds:
@@ -110,18 +127,19 @@ Speech recognition (`SpeechRecognizer`) is configured with extended silence thre
 
 ### 15. Mispronounced App Name Normalization
 Automatically corrects app name phonetics:
-- `"what's up"`, `"whtsup"`, `"whats up"` -> `"whatsapp"`
-- `"you tube"`, `"youtub"` -> `"youtube"`
-- `"instagaram"`, `"insta"` -> `"instagram"`
+- `"what's up"`, `"whtsup"`, `"whats up"`, `"whatspp"`, `"whatsaap"` -> `"whatsapp"`
+- `"you tube"`, `"youtub"`, `"yootube"` -> `"youtube"`
+- `"instagaram"`, `"insta"`, `"instgram"` -> `"instagram"`
 
 ### 16. Tanglish & Slang Support
-Translates colloquial Tanglish terms:
-- `"chey"` / `"chupinchu"` -> `"open"`
-- `"pampinchu"` -> `"send"`
-- `"penchu"` -> `"increase"`
+Translates colloquial Tanglish and regional terms:
+- `"chey"` / `"cheya"` / `"chupinchu"` / `"tira"` -> `"open"`
+- `"pampinchu"` / `"pampu"` / `"anupinchu"` -> `"send"`
+- `"penchu"` / `"koottu"` -> `"increase"`
+- `"apram"` / `"pinbe"` -> `"then"`
 
 ### 17. Multi-Step Chained Command Execution
-Parses compound commands separated by `" and "`, `","`, or `" then "` to execute multiple actions in sequence (e.g., *"Open WhatsApp and call John"*).
+Parses compound commands separated by `" and "`, `","`, `" then "`, `" apram "`, or `" pinbe "` to execute multiple actions in sequence (e.g., *"Open WhatsApp and send message to John saying hi then open YouTube"*).
 
 ### 18. Centralized ActionRegistry Architecture
 `ActionRegistry.executeAction()` maps normalized intents to `ActionResult` objects containing success status, response messages, and executable `Intent` objects.

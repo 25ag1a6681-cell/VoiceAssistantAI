@@ -102,9 +102,9 @@ public class VoiceActionActivity extends AppCompatActivity {
     private void processCommand(String rawCommand) {
         String normalized = NormalizationUtils.normalizeCommand(rawCommand);
 
-        // Multi-Step Command Execution (separated by "and", ",", or "then")
-        if (normalized.contains(" and ") || normalized.contains(",") || normalized.contains(" then ")) {
-            String[] steps = normalized.split(" and |, | then ");
+        // Multi-Step Command Execution (separated by "and", ",", "then", "apram", "pinbe")
+        if (normalized.contains(" and ") || normalized.contains(",") || normalized.contains(" then ") || normalized.contains(" apram ") || normalized.contains(" pinbe ")) {
+            String[] steps = normalized.split(" and |, | then | apram | pinbe ");
             for (String step : steps) {
                 String subCmd = step.trim();
                 if (!subCmd.isEmpty()) {
