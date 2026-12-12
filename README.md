@@ -110,8 +110,12 @@ The `AndroidManifest.xml` declares critical permissions:
 ### 10. Accessibility Configuration XML
 Located at `res/xml/accessibility_service_config.xml`, configuring accessibility flags (`canPerformGestures`, `canRetrieveWindowContent`, event types).
 
-### 11. Wake-Word Integration & Shortcuts
-Supports hotword/shortcut intents (`VOICE_COMMAND`, `AUTO_LISTEN`) and App Shortcuts (`res/xml/shortcuts.xml`) for instant voice invocation.
+### 11. Power-Button Limitation & Assistant Activation Methods
+- **Why Direct Power Button Interception is Restricted**: Android OS strictly reserves physical power button long-press events for core system security and emergency features (System Power Menu, Restart, Emergency SOS, and System Assistant Dispatcher). Third-party Android apps are prohibited from directly hooking or intercepting physical hardware key down events for the power button due to Android security sandbox restrictions.
+- **Supported Assistant Activation Methods**:
+  1. **System Assistant Role (`ACTION_ASSIST`)**: Setting Aira as the default device assistant (`Settings -> Apps -> Default apps -> Digital assistant app`). When the user invokes the system assistant trigger (long-pressing the power button or home button), Android dispatches `ACTION_ASSIST` to `VoiceActionActivity`.
+  2. **Zero Foreground Intrusion & Translucent Overlay**: `VoiceActionActivity` runs with `@android:style/Theme.Translucent.NoTitleBar`, `android:excludeFromRecents="true"`, and `android:taskAffinity=""`, ensuring that speech recognition and command execution happen seamlessly as a transparent overlay while keeping the user's current foreground app (WhatsApp, YouTube, Instagram, Chrome) 100% visible and active without turning off the display, locking the phone, or displaying a black screen.
+  3. **App Shortcuts & Launcher**: Accessing Aira via home screen shortcuts or launching the main interface.
 
 ### 12. Background Uninterrupted Operation & Black Screen Fix
 `VoiceActionActivity` utilizes `@android:style/Theme.Translucent.NoTitleBar`, `android:excludeFromRecents="true"`, and `android:taskAffinity=""` to execute background commands and return results via TTS without launching opaque windows or forcing navigation away from the user's currently open app.
