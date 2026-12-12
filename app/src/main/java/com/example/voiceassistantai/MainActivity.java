@@ -79,7 +79,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // Initial welcome message from AI
-        addAiMessage("Hello! I am Aira, your AI Mobile Assistant. Tap the microphone button and tell me what you need (e.g., \"Send WhatsApp message to John saying hello\", \"Open YouTube\", or \"Call Mom\").");
+        addAiMessage("Hello! I am Aira, your AI Mobile Assistant. I can execute any task: search YouTube, send WhatsApp & SMS messages, open any app, make calls, and control your phone. Tap the mic and tell me what to do!");
 
         btnSend.setOnClickListener(v -> {
             String text = etMessage.getText().toString().trim();
@@ -182,8 +182,12 @@ public class MainActivity extends AppCompatActivity {
             String amPm = calendar.get(Calendar.AM_PM) == Calendar.AM ? "AM" : "PM";
             if (hour == 0) hour = 12;
             addAiMessage("Current time is " + hour + " " + (minute == 0 ? "o 'clock" : minute) + " " + amPm);
-        } else if (command.contains("send whatsapp") || command.contains("whatsapp message") || command.contains("message")) {
+        } else if (command.contains("youtube search") || command.contains("search youtube") || command.contains("play on youtube")) {
+            searchYouTube(command);
+        } else if (command.contains("send whatsapp") || command.contains("whatsapp message")) {
             sendWhatsAppMessage(command);
+        } else if (command.contains("send sms") || command.contains("text message") || command.contains("send text")) {
+            sendSmsMessage(command);
         } else if (command.startsWith("open ") || command.startsWith("launch ")) {
             openAppByName(command);
         } else if (command.startsWith("call ")) {
@@ -226,10 +230,17 @@ public class MainActivity extends AppCompatActivity {
             addAiMessage("Opening Dialer...");
             startActivity(intent);
         } else if (command.contains("who are you") || command.contains("what can you do")) {
-            addAiMessage("I am Aira, your personal AI voice assistant! I can send WhatsApp messages to specific contacts, open any app, make calls, change settings, and search the web.");
+            addAiMessage("I am Aira, your personal AI voice assistant! I can search YouTube, send WhatsApp and SMS messages to contacts, open any app, make calls, change settings, and search the web.");
         } else {
-            addAiMessage("Master, I understand: \"" + command + "\". You can tell me to send WhatsApp messages, open apps, or make calls!");
+            addAiMessage("Master, I understand: \"" + command + "\". You can tell me to search YouTube, send messages, open apps, or make calls!");
         }
+    }
+
+    private void searchYouTube(String command) {
+        String query = command.replace("youtube search", "").replace("search youtube for", "").replace("search youtube", "").replace("play on youtube", "").replace("play", "").trim();
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(query)));
+        addAiMessage("Searching YouTube for " + (query.isEmpty() ? "videos" : query) + "...");
+        startActivity(intent);
     }
 
     private void openAppByName(String command) {
@@ -320,6 +331,42 @@ public class MainActivity extends AppCompatActivity {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send?text=" + Uri.encode(messageText)));
             intent.setPackage("com.whatsapp");
             addAiMessage("Opening WhatsApp with message...");
+            startActivity(intent);
+        }
+    }
+
+    private void sendSmsMessage(String command) {
+        String name = "";
+        String messageText = "";
+
+        if (command.contains("saying")) {
+            String[] parts = command.split("saying");
+            if (parts.length > 1) {
+                messageText = parts[1].trim();
+                String prefix = parts[0].replace("send sms to", "").replace("text message to", "").replace("send text to", "").replace("to", "").trim();
+                name = prefix;
+            }
+        } else {
+            String clean = command.replace("send sms", "").replace("text message", "").replace("send text", "").trim();
+            String[] words = clean.split(" ", 2);
+            if (words.length > 1) {
+                name = words[0].trim();
+                messageText = words[1].trim();
+            } else {
+                messageText = words[0].trim();
+            }
+        }
+
+        String phoneNumber = getPhoneNumberByName(name);
+        if (phoneNumber != null && !phoneNumber.isEmpty()) {
+            phoneNumber = phoneNumber.replaceAll("[^\\d+]", "");
+            Intent intent = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + phoneNumber));
+            intent.putExtra("sms_body", messageText);
+            addAiMessage("Sending SMS to " + (name.isEmpty() ? "contact" : name) + "...");
+            startActivity(intent);
+        } else {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("sms:" + (name.matches(".*\\d+.*") ? name : "")));
+            addAiMessage("Opening SMS app...");
             startActivity(intent);
         }
     }
