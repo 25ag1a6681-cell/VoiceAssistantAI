@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">VoiceAssistantAI</string>
+    <string name="accessibility_service_description">Aira Assistant requires Accessibility permission to automatically click send buttons and control app tasks for you.</string>
 </resources>
