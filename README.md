@@ -1,19 +1,17 @@
-# ChatGPT Voice Assistant (Android)
+# Aira - AI Mobile Voice Assistant (Android)
 
-A ChatGPT-style conversational Android application built with Java, featuring a chat message history UI (RecyclerView chat bubbles), text input, voice-to-text speech recognition, Text-to-Speech (TTS) voice responses, and smart conversational AI commands.
+Aira is a personal iPhone Siri-like AI voice assistant for Android built with Java. It features wake-word voice activation (**"Hey Aira"**), chat bubble conversation history, Text-to-Speech voice feedback ("Yes Master, how can I help you?"), lock-screen wakeup support, and full hands-free phone control.
 
 ## Features
-- **Conversational Chat UI**: Chat bubbles interface displaying conversation history between User and AI Assistant.
-- **Dual Input Modes**:
-  - Type messages using the keyboard and Send button.
-  - Speak queries using the voice microphone button (Speech-to-Text).
-- **Text-to-Speech (TTS)**: AI responses are spoken aloud automatically.
-- **Smart AI Commands**:
-  - *"Hello / Hi"* -> Friendly AI greeting.
-  - *"Time"* -> Announces the current time.
-  - *"Open WhatsApp"* -> Launches WhatsApp.
-  - General conversational responses.
-- **Modern Android Support**: Configured for Android SDK 37 (API 24+ minSdk), Material Components, and AppCompat.
+- **Wake Word Activation ("Hey Aira")**: Say "Hey Aira" to wake up your assistant hands-free (like Siri).
+- **Voice Greeting**: Responds immediately with *"Yes Master, how can I help you?"*.
+- **Lock Screen & Background Support**: Works even when your phone is locked or running in the background via a persistent foreground service.
+- **Full Phone Control by Voice**:
+  - **Open Any App**: Say *"Open WhatsApp"*, *"Open Instagram"*, *"Open Spotify"*, or any installed app by name.
+  - **Send WhatsApp Messages**: Say *"Send WhatsApp message..."* to compose messages.
+  - **Make Calls**: Say *"Call [Name or Number]"* to open the dialer or place calls.
+  - **Device Controls**: Adjust Wi-Fi, Bluetooth, device settings, take photos, set alarms, or search Google.
+- **ChatGPT-Style Chat UI**: Displays conversation history in clean chat bubbles.
 
 ## Getting Started
 1. Clone the repository:
@@ -24,4 +22,7 @@ A ChatGPT-style conversational Android application built with Java, featuring a 
 3. Sync Gradle and run the app on an Android device or emulator with microphone support.
 
 ## Permissions
-- `android.permission.RECORD_AUDIO`: Required for voice speech recognition.
+- `android.permission.RECORD_AUDIO`: Voice speech recognition.
+- `android.permission.READ_CONTACTS`: Contact access for calling.
+- `android.permission.CALL_PHONE`: Phone call execution.
+- `android.permission.FOREGROUND_SERVICE`: Background listening service.

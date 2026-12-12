@@ -25,7 +25,7 @@ import java.util.Locale;
 
 public class VoiceAssistantService extends Service {
 
-    private static final String CHANNEL_ID = "VoiceAssistantChannel";
+    private static final String CHANNEL_ID = "AiraAssistantChannel";
     private SpeechRecognizer speechRecognizer;
     private TextToSpeech tts;
     private boolean isListening = false;
@@ -40,8 +40,8 @@ public class VoiceAssistantService extends Service {
         PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, notificationIntent, PendingIntent.FLAG_IMMUTABLE);
 
         Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle("Spy Voice Assistant")
-                .setContentText("Listening for wake word 'Hi Spy'...")
+                .setContentTitle("Aira Voice Assistant")
+                .setContentText("Say 'Hey Aira' to activate...")
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentIntent(pendingIntent)
                 .build();
@@ -95,7 +95,7 @@ public class VoiceAssistantService extends Service {
                             for (String spokenText : matches) {
                                 String lower = spokenText.toLowerCase();
                                 Log.d("VoiceAssistantService", "Heard: " + lower);
-                                if (lower.contains("hi spy") || lower.contains("hey spy")) {
+                                if (lower.contains("hey aira") || lower.contains("hi aira") || lower.contains("aira")) {
                                     triggerAssistant();
                                     break;
                                 }
@@ -110,7 +110,7 @@ public class VoiceAssistantService extends Service {
                         if (matches != null && !matches.isEmpty()) {
                             for (String spokenText : matches) {
                                 String lower = spokenText.toLowerCase();
-                                if (lower.contains("hi spy") || lower.contains("hey spy")) {
+                                if (lower.contains("hey aira") || lower.contains("hi aira") || lower.contains("aira")) {
                                     triggerAssistant();
                                     break;
                                 }
@@ -153,7 +153,7 @@ public class VoiceAssistantService extends Service {
     }
 
     private void triggerAssistant() {
-        speak("Hi Master, how can I help you?");
+        speak("Yes Master, how can I help you?");
 
         Intent intent = new Intent(this, MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -171,7 +171,7 @@ public class VoiceAssistantService extends Service {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel serviceChannel = new NotificationChannel(
                     CHANNEL_ID,
-                    "Voice Assistant Background Service",
+                    "Aira Voice Assistant Service",
                     NotificationManager.IMPORTANCE_LOW
             );
             NotificationManager manager = getSystemService(NotificationManager.class);

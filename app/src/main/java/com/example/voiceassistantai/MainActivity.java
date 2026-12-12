@@ -39,9 +39,7 @@ public class MainActivity extends AppCompatActivity {
 
     private final ActivityResultLauncher<String[]> permissionLauncher = registerForActivityResult(
             new ActivityResultContracts.RequestMultiplePermissions(),
-            result -> {
-                startAssistantService();
-            }
+            result -> startAssistantService()
     );
 
     @Override
@@ -79,7 +77,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // Initial welcome message from AI
-        addAiMessage("Hello! I am your AI Mobile Assistant. Say \"Hi Spy\" anytime to wake me up. I can open ANY app, make calls, adjust settings, and answer questions.");
+        addAiMessage("Hello! I am Aira, your AI Mobile Assistant. Say \"Hey Aira\" anytime to wake me up. I can open ANY app, send WhatsApp messages, make calls, and control your phone!");
 
         btnSend.setOnClickListener(v -> {
             String text = etMessage.getText().toString().trim();
@@ -148,7 +146,7 @@ public class MainActivity extends AppCompatActivity {
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault());
-        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Listening for your command...");
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Aira is listening for your command...");
         try {
             startActivityForResult(intent, 100);
         } catch (Exception e) {
@@ -174,7 +172,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void processCommand(String command) {
         if (command.contains("hello") || command.contains("hi")) {
-            addAiMessage("Hello! How can I assist you with your device today?");
+            addAiMessage("Hello Master! How can I assist you today?");
         } else if (command.contains("time")) {
             Calendar calendar = Calendar.getInstance();
             int hour = calendar.get(Calendar.HOUR);
@@ -186,6 +184,8 @@ public class MainActivity extends AppCompatActivity {
             openAppByName(command);
         } else if (command.startsWith("call ")) {
             makeCall(command);
+        } else if (command.contains("send whatsapp") || command.contains("whatsapp message")) {
+            sendWhatsAppMessage(command);
         } else if (command.contains("open camera") || command.contains("take photo")) {
             Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             if (intent.resolveActivity(getPackageManager()) != null) {
@@ -205,7 +205,7 @@ public class MainActivity extends AppCompatActivity {
             startActivity(new Intent(Settings.ACTION_SETTINGS));
         } else if (command.contains("set alarm")) {
             Intent intent = new Intent(AlarmClock.ACTION_SET_ALARM)
-                    .putExtra(AlarmClock.EXTRA_MESSAGE, "Voice Assistant Alarm")
+                    .putExtra(AlarmClock.EXTRA_MESSAGE, "Aira Assistant Alarm")
                     .putExtra(AlarmClock.EXTRA_HOUR, 8)
                     .putExtra(AlarmClock.EXTRA_MINUTES, 0);
             if (intent.resolveActivity(getPackageManager()) != null) {
@@ -224,9 +224,9 @@ public class MainActivity extends AppCompatActivity {
             addAiMessage("Opening Dialer...");
             startActivity(intent);
         } else if (command.contains("who are you") || command.contains("what can you do")) {
-            addAiMessage("I am your mobile control AI assistant! Say 'Hi Spy' anytime to wake me up. I can open ANY app, make calls, adjust settings, and more.");
+            addAiMessage("I am Aira, your personal AI voice assistant! Say 'Hey Aira' anytime to wake me up. I can open any app, send WhatsApp messages, make calls, change settings, and take photos.");
         } else {
-            addAiMessage("I understand: \"" + command + "\". You can tell me to open any app, make calls, or change settings!");
+            addAiMessage("Master, I understand: \"" + command + "\". You can tell me to open any app, send WhatsApp messages, or make calls!");
         }
     }
 
@@ -255,7 +255,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (!found) {
-            addAiMessage("Sorry, I couldn't find an app named \"" + appName + "\".");
+            addAiMessage("Sorry Master, I couldn't find an app named \"" + appName + "\".");
         }
     }
 
@@ -276,6 +276,17 @@ public class MainActivity extends AppCompatActivity {
             Intent intent = new Intent(Intent.ACTION_DIAL);
             addAiMessage("Opening dialer for " + target + "...");
             startActivity(intent);
+        }
+    }
+
+    private void sendWhatsAppMessage(String command) {
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send?text=" + Uri.encode(command)));
+        intent.setPackage("com.whatsapp");
+        if (intent.resolveActivity(getPackageManager()) != null) {
+            addAiMessage("Opening WhatsApp to send message...");
+            startActivity(intent);
+        } else {
+            addAiMessage("WhatsApp is not installed on this device.");
         }
     }
 
