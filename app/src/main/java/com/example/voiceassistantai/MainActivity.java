@@ -192,10 +192,10 @@ public class MainActivity extends AppCompatActivity {
             sendSmsMessage(command);
         } else if (command.contains("youtube") || (command.contains("play") && !command.contains("call"))) {
             searchYouTube(command);
-        } else if (command.contains("open") || command.contains("launch") || command.contains("start")) {
-            openAppByName(command);
         } else if (command.contains("call") || command.contains("dial")) {
             makeCall(command);
+        } else if (command.contains("open") || command.contains("launch") || command.contains("start")) {
+            openAppByName(command);
         } else if (command.contains("camera") || command.contains("photo") || command.contains("picture")) {
             Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             if (intent.resolveActivity(getPackageManager()) != null) {
