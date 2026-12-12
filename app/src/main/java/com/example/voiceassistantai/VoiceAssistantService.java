@@ -41,7 +41,7 @@ public class VoiceAssistantService extends Service {
 
         Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle("Aira Voice Assistant")
-                .setContentText("Say 'Hey Aira' to activate...")
+                .setContentText("Aira is running in background. Say 'Hey Aira'")
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentIntent(pendingIntent)
                 .build();
@@ -97,7 +97,7 @@ public class VoiceAssistantService extends Service {
                                 Log.d("VoiceAssistantService", "Heard: " + lower);
                                 if (lower.contains("hey aira") || lower.contains("hi aira") || lower.contains("aira")) {
                                     triggerAssistant();
-                                    break;
+                                    return;
                                 }
                             }
                         }
@@ -112,7 +112,7 @@ public class VoiceAssistantService extends Service {
                                 String lower = spokenText.toLowerCase();
                                 if (lower.contains("hey aira") || lower.contains("hi aira") || lower.contains("aira")) {
                                     triggerAssistant();
-                                    break;
+                                    return;
                                 }
                             }
                         }
@@ -149,16 +149,25 @@ public class VoiceAssistantService extends Service {
     private void restartListening() {
         isListening = false;
         handler.removeCallbacksAndMessages(null);
-        handler.postDelayed(this::initSpeechRecognizer, 1500);
+        handler.postDelayed(this::initSpeechRecognizer, 3000); // 3 second pause between listening sessions
     }
 
     private void triggerAssistant() {
+        if (speechRecognizer != null) {
+            try {
+                speechRecognizer.stopListening();
+            } catch (Exception ignored) {}
+        }
+        isListening = false;
+
         speak("Yes Master, how can I help you?");
 
         Intent intent = new Intent(this, MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         intent.putExtra("AUTO_LISTEN", true);
         startActivity(intent);
+
+        handler.postDelayed(this::initSpeechRecognizer, 10000);
     }
 
     private void speak(String message) {
