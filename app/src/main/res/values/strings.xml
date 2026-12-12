@@ -1,4 +1,7 @@
 <resources>
     <string name="app_name">VoiceAssistantAI</string>
     <string name="accessibility_service_description">Aira Assistant requires Accessibility permission to automatically click send buttons and control app tasks for you.</string>
+    <string name="shortcut_short_label">Speak to Aira</string>
+    <string name="shortcut_long_label">Activate Aira Voice Assistant</string>
+    <string name="shortcut_disabled_msg">Aira is disabled</string>
 </resources>

@@ -92,8 +92,12 @@ public class MainActivity extends AppCompatActivity {
 
         btnSpeak.setOnClickListener(v -> listen());
 
-        // Check if triggered by wake word
-        if (getIntent().getBooleanExtra("AUTO_LISTEN", false)) {
+        // Check if triggered by shortcut voice command or wake word
+        if (getIntent().hasExtra("VOICE_COMMAND")) {
+            String cmd = getIntent().getStringExtra("VOICE_COMMAND");
+            addUserMessage(cmd);
+            processCommand(cmd);
+        } else if (getIntent().getBooleanExtra("AUTO_LISTEN", false)) {
             listen();
         }
     }
