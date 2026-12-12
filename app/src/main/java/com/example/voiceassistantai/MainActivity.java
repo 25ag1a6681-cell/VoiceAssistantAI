@@ -4,10 +4,12 @@ import android.Manifest;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.AlarmClock;
+import android.provider.ContactsContract;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.speech.RecognizerIntent;
@@ -77,7 +79,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // Initial welcome message from AI
-        addAiMessage("Hello! I am Aira, your AI Mobile Assistant. Say \"Hey Aira\" anytime to wake me up. I can open ANY app, send WhatsApp messages, make calls, and control your phone!");
+        addAiMessage("Hello! I am Aira, your AI Mobile Assistant. Tap the microphone button and tell me what you need (e.g., \"Send WhatsApp message to John saying hello\", \"Open YouTube\", or \"Call Mom\").");
 
         btnSend.setOnClickListener(v -> {
             String text = etMessage.getText().toString().trim();
@@ -146,7 +148,7 @@ public class MainActivity extends AppCompatActivity {
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault());
-        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Aira is listening for your command...");
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Aira is listening for your task...");
         try {
             startActivityForResult(intent, 100);
         } catch (Exception e) {
@@ -180,12 +182,12 @@ public class MainActivity extends AppCompatActivity {
             String amPm = calendar.get(Calendar.AM_PM) == Calendar.AM ? "AM" : "PM";
             if (hour == 0) hour = 12;
             addAiMessage("Current time is " + hour + " " + (minute == 0 ? "o 'clock" : minute) + " " + amPm);
+        } else if (command.contains("send whatsapp") || command.contains("whatsapp message") || command.contains("message")) {
+            sendWhatsAppMessage(command);
         } else if (command.startsWith("open ") || command.startsWith("launch ")) {
             openAppByName(command);
         } else if (command.startsWith("call ")) {
             makeCall(command);
-        } else if (command.contains("send whatsapp") || command.contains("whatsapp message")) {
-            sendWhatsAppMessage(command);
         } else if (command.contains("open camera") || command.contains("take photo")) {
             Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             if (intent.resolveActivity(getPackageManager()) != null) {
@@ -224,9 +226,9 @@ public class MainActivity extends AppCompatActivity {
             addAiMessage("Opening Dialer...");
             startActivity(intent);
         } else if (command.contains("who are you") || command.contains("what can you do")) {
-            addAiMessage("I am Aira, your personal AI voice assistant! Say 'Hey Aira' anytime to wake me up. I can open any app, send WhatsApp messages, make calls, change settings, and take photos.");
+            addAiMessage("I am Aira, your personal AI voice assistant! I can send WhatsApp messages to specific contacts, open any app, make calls, change settings, and search the web.");
         } else {
-            addAiMessage("Master, I understand: \"" + command + "\". You can tell me to open any app, send WhatsApp messages, or make calls!");
+            addAiMessage("Master, I understand: \"" + command + "\". You can tell me to send WhatsApp messages, open apps, or make calls!");
         }
     }
 
@@ -273,21 +275,79 @@ public class MainActivity extends AppCompatActivity {
             addAiMessage("Calling " + target + "...");
             startActivity(intent);
         } else {
-            Intent intent = new Intent(Intent.ACTION_DIAL);
-            addAiMessage("Opening dialer for " + target + "...");
-            startActivity(intent);
+            String phoneNumber = getPhoneNumberByName(target);
+            if (phoneNumber != null && !phoneNumber.isEmpty()) {
+                Intent intent = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phoneNumber));
+                addAiMessage("Calling " + target + "...");
+                startActivity(intent);
+            } else {
+                Intent intent = new Intent(Intent.ACTION_DIAL);
+                addAiMessage("Opening dialer for " + target + "...");
+                startActivity(intent);
+            }
         }
     }
 
     private void sendWhatsAppMessage(String command) {
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send?text=" + Uri.encode(command)));
-        intent.setPackage("com.whatsapp");
-        if (intent.resolveActivity(getPackageManager()) != null) {
-            addAiMessage("Opening WhatsApp to send message...");
+        String name = "";
+        String messageText = "";
+
+        if (command.contains("saying")) {
+            String[] parts = command.split("saying");
+            if (parts.length > 1) {
+                messageText = parts[1].trim();
+                String prefix = parts[0].replace("send whatsapp message to", "").replace("whatsapp message to", "").replace("send message to", "").replace("message to", "").replace("to", "").trim();
+                name = prefix;
+            }
+        } else {
+            String clean = command.replace("send whatsapp message", "").replace("whatsapp message", "").replace("send message", "").replace("message", "").trim();
+            String[] words = clean.split(" ", 2);
+            if (words.length > 1) {
+                name = words[0].trim();
+                messageText = words[1].trim();
+            } else {
+                messageText = words[0].trim();
+            }
+        }
+
+        String phoneNumber = getPhoneNumberByName(name);
+        if (phoneNumber != null && !phoneNumber.isEmpty()) {
+            phoneNumber = phoneNumber.replaceAll("[^\\d+]", "");
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send?phone=" + phoneNumber + "&text=" + Uri.encode(messageText)));
+            addAiMessage("Sending WhatsApp message to " + (name.isEmpty() ? "contact" : name) + "...");
             startActivity(intent);
         } else {
-            addAiMessage("WhatsApp is not installed on this device.");
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send?text=" + Uri.encode(messageText)));
+            intent.setPackage("com.whatsapp");
+            addAiMessage("Opening WhatsApp with message...");
+            startActivity(intent);
         }
+    }
+
+    private String getPhoneNumberByName(String contactName) {
+        if (contactName == null || contactName.isEmpty()) return null;
+        String phoneNumber = null;
+        try {
+            Cursor cursor = getContentResolver().query(
+                    ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    null,
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ?",
+                    new String[]{"%" + contactName + "%"},
+                    null
+            );
+            if (cursor != null) {
+                if (cursor.moveToFirst()) {
+                    int numberIndex = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER);
+                    if (numberIndex != -1) {
+                        phoneNumber = cursor.getString(numberIndex);
+                    }
+                }
+                cursor.close();
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return phoneNumber;
     }
 
     private void speak(String message) {
