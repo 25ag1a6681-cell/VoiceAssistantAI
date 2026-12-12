@@ -79,7 +79,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // Initial welcome message from AI
-        addAiMessage("Hello! I am Aira, your AI Mobile Assistant. Speak naturally—even if you make mistakes, I will understand and execute your tasks!");
+        addAiMessage("Hello! I am Aira, your AI Mobile Assistant. Speak any command naturally—send WhatsApp messages, text, search YouTube, open apps, or make calls in any phrasing!");
 
         btnSend.setOnClickListener(v -> {
             String text = etMessage.getText().toString().trim();
@@ -182,7 +182,7 @@ public class MainActivity extends AppCompatActivity {
             String amPm = calendar.get(Calendar.AM_PM) == Calendar.AM ? "AM" : "PM";
             if (hour == 0) hour = 12;
             addAiMessage("Current time is " + hour + " " + (minute == 0 ? "o 'clock" : minute) + " " + amPm);
-        } else if (command.contains("whatsapp") && (command.contains("message") || command.contains("send") || command.contains("chat"))) {
+        } else if (command.contains("whatsapp") && (command.contains("message") || command.contains("send") || command.contains("chat") || command.contains("ping") || command.contains("tell"))) {
             sendWhatsAppMessage(command);
         } else if (command.contains("sms") || command.contains("text")) {
             sendSmsMessage(command);
@@ -265,7 +265,6 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (!found) {
-            // Intelligent fallback to web search if app not found
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(command)));
             addAiMessage("App not found. Searching web for: \"" + command + "\"...");
             startActivity(intent);
@@ -300,19 +299,27 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void sendWhatsAppMessage(String command) {
+        String cleaned = command.replace("send", "")
+                .replace("whatsapp", "")
+                .replace("message", "")
+                .replace("chat", "")
+                .replace("ping", "")
+                .replace("tell", "")
+                .replace("text", "")
+                .replace("to", "")
+                .trim();
+
         String name = "";
         String messageText = "";
 
-        if (command.contains("saying")) {
-            String[] parts = command.split("saying");
+        if (cleaned.contains("saying")) {
+            String[] parts = cleaned.split("saying");
             if (parts.length > 1) {
                 messageText = parts[1].trim();
-                String prefix = parts[0].replace("send whatsapp message to", "").replace("whatsapp message to", "").replace("send message to", "").replace("message to", "").replace("whatsapp", "").replace("send", "").replace("to", "").trim();
-                name = prefix;
+                name = parts[0].trim();
             }
         } else {
-            String clean = command.replace("send whatsapp message", "").replace("whatsapp message", "").replace("send message", "").replace("message", "").replace("whatsapp", "").trim();
-            String[] words = clean.split(" ", 2);
+            String[] words = cleaned.split(" ", 2);
             if (words.length > 1) {
                 name = words[0].trim();
                 messageText = words[1].trim();
@@ -336,19 +343,24 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void sendSmsMessage(String command) {
+        String cleaned = command.replace("send", "")
+                .replace("sms", "")
+                .replace("text", "")
+                .replace("message", "")
+                .replace("to", "")
+                .trim();
+
         String name = "";
         String messageText = "";
 
-        if (command.contains("saying")) {
-            String[] parts = command.split("saying");
+        if (cleaned.contains("saying")) {
+            String[] parts = cleaned.split("saying");
             if (parts.length > 1) {
                 messageText = parts[1].trim();
-                String prefix = parts[0].replace("send sms to", "").replace("text message to", "").replace("send text to", "").replace("sms", "").replace("text", "").replace("to", "").trim();
-                name = prefix;
+                name = parts[0].trim();
             }
         } else {
-            String clean = command.replace("send sms", "").replace("text message", "").replace("send text", "").replace("sms", "").replace("text", "").trim();
-            String[] words = clean.split(" ", 2);
+            String[] words = cleaned.split(" ", 2);
             if (words.length > 1) {
                 name = words[0].trim();
                 messageText = words[1].trim();
