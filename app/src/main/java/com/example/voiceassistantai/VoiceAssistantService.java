@@ -8,7 +8,9 @@ import android.app.Service;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -27,6 +29,7 @@ public class VoiceAssistantService extends Service {
     private SpeechRecognizer speechRecognizer;
     private TextToSpeech tts;
     private boolean isListening = false;
+    private final Handler handler = new Handler(Looper.getMainLooper());
 
     @Override
     public void onCreate() {
@@ -51,85 +54,102 @@ public class VoiceAssistantService extends Service {
             }
         });
 
-        startListeningLoop();
+        initSpeechRecognizer();
     }
 
-    private void startListeningLoop() {
-        if (SpeechRecognizer.isRecognitionAvailable(this)) {
-            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
-            speechRecognizer.setRecognitionListener(new RecognitionListener() {
-                @Override
-                public void onReadyForSpeech(Bundle params) {}
-
-                @Override
-                public void onBeginningOfSpeech() {}
-
-                @Override
-                public void onRmsChanged(float rmsdB) {}
-
-                @Override
-                public void onBufferReceived(byte[] buffer) {}
-
-                @Override
-                public void onEndOfSpeech() {}
-
-                @Override
-                public void onError(int error) {
-                    restartListening();
+    private void initSpeechRecognizer() {
+        handler.post(() -> {
+            if (SpeechRecognizer.isRecognitionAvailable(this)) {
+                if (speechRecognizer != null) {
+                    try {
+                        speechRecognizer.destroy();
+                    } catch (Exception ignored) {}
                 }
+                speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+                speechRecognizer.setRecognitionListener(new RecognitionListener() {
+                    @Override
+                    public void onReadyForSpeech(Bundle params) {}
 
-                @Override
-                public void onResults(Bundle results) {
-                    ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                    if (matches != null && !matches.isEmpty()) {
-                        String spokenText = matches.get(0).toLowerCase();
-                        Log.d("VoiceAssistantService", "Heard: " + spokenText);
+                    @Override
+                    public void onBeginningOfSpeech() {}
 
-                        if (spokenText.contains("hi spy") || spokenText.contains("hey spy")) {
-                            triggerAssistant();
+                    @Override
+                    public void onRmsChanged(float rmsdB) {}
+
+                    @Override
+                    public void onBufferReceived(byte[] buffer) {}
+
+                    @Override
+                    public void onEndOfSpeech() {}
+
+                    @Override
+                    public void onError(int error) {
+                        Log.d("VoiceAssistantService", "Recognition error: " + error);
+                        restartListening();
+                    }
+
+                    @Override
+                    public void onResults(Bundle results) {
+                        ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                        if (matches != null && !matches.isEmpty()) {
+                            for (String spokenText : matches) {
+                                String lower = spokenText.toLowerCase();
+                                Log.d("VoiceAssistantService", "Heard: " + lower);
+                                if (lower.contains("hi spy") || lower.contains("hey spy")) {
+                                    triggerAssistant();
+                                    break;
+                                }
+                            }
+                        }
+                        restartListening();
+                    }
+
+                    @Override
+                    public void onPartialResults(Bundle partialResults) {
+                        ArrayList<String> matches = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                        if (matches != null && !matches.isEmpty()) {
+                            for (String spokenText : matches) {
+                                String lower = spokenText.toLowerCase();
+                                if (lower.contains("hi spy") || lower.contains("hey spy")) {
+                                    triggerAssistant();
+                                    break;
+                                }
+                            }
                         }
                     }
-                    restartListening();
-                }
 
-                @Override
-                public void onPartialResults(Bundle partialResults) {
-                    ArrayList<String> matches = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                    if (matches != null && !matches.isEmpty()) {
-                        String spokenText = matches.get(0).toLowerCase();
-                        if (spokenText.contains("hi spy") || spokenText.contains("hey spy")) {
-                            triggerAssistant();
-                        }
-                    }
-                }
+                    @Override
+                    public void onEvent(int eventType, Bundle params) {}
+                });
 
-                @Override
-                public void onEvent(int eventType, Bundle params) {}
-            });
-
-            startListening();
-        }
+                startListening();
+            }
+        });
     }
 
     private void startListening() {
-        if (speechRecognizer != null && !isListening) {
-            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault());
-            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-            try {
-                speechRecognizer.startListening(intent);
-                isListening = true;
-            } catch (Exception e) {
-                e.printStackTrace();
-                isListening = false;
+        handler.post(() -> {
+            if (speechRecognizer != null && !isListening) {
+                Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault());
+                intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+                try {
+                    speechRecognizer.startListening(intent);
+                    isListening = true;
+                } catch (Exception e) {
+                    Log.e("VoiceAssistantService", "Error starting listening", e);
+                    isListening = false;
+                    restartListening();
+                }
             }
-        }
+        });
     }
 
     private void restartListening() {
         isListening = false;
-        new android.os.Handler(getMainLooper()).postDelayed(this::startListening, 1000);
+        handler.removeCallbacksAndMessages(null);
+        handler.postDelayed(this::initSpeechRecognizer, 1500);
     }
 
     private void triggerAssistant() {
@@ -163,8 +183,11 @@ public class VoiceAssistantService extends Service {
 
     @Override
     public void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
         if (speechRecognizer != null) {
-            speechRecognizer.destroy();
+            try {
+                speechRecognizer.destroy();
+            } catch (Exception ignored) {}
         }
         if (tts != null) {
             tts.stop();
