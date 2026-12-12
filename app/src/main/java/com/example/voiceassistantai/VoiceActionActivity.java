@@ -79,6 +79,12 @@ public class VoiceActionActivity extends AppCompatActivity {
             String amPm = calendar.get(Calendar.AM_PM) == Calendar.AM ? "AM" : "PM";
             if (hour == 0) hour = 12;
             speakAndFinish("Current time is " + hour + " " + (minute == 0 ? "o 'clock" : minute) + " " + amPm);
+        } else if (command.contains("instagram")) {
+            handleInstagramCommand(command);
+        } else if (command.contains("shorts") || command.contains("youtube shorts")) {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/shorts"));
+            speakAndFinish("Opening YouTube Shorts...");
+            startActivity(intent);
         } else if (command.contains("whatsapp") && (command.contains("message") || command.contains("send") || command.contains("chat") || command.contains("ping") || command.contains("tell"))) {
             sendWhatsAppMessage(command);
         } else if (command.contains("sms") || command.contains("text")) {
@@ -126,6 +132,39 @@ public class VoiceActionActivity extends AppCompatActivity {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(command)));
             speakAndFinish("Searching the web for: \"" + command + "\"...");
             startActivity(intent);
+        }
+    }
+
+    private void handleInstagramCommand(String command) {
+        if (command.contains("reel") || command.contains("reels")) {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("instagram://reels"));
+            intent.setPackage("com.instagram.android");
+            if (intent.resolveActivity(getPackageManager()) != null) {
+                speakAndFinish("Opening Instagram Reels...");
+                startActivity(intent);
+            } else {
+                openAppByName("instagram");
+            }
+        } else if (command.contains("story") || command.contains("stories")) {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("instagram://story-camera"));
+            intent.setPackage("com.instagram.android");
+            if (intent.resolveActivity(getPackageManager()) != null) {
+                speakAndFinish("Opening Instagram Stories...");
+                startActivity(intent);
+            } else {
+                openAppByName("instagram");
+            }
+        } else if (command.contains("chat") || command.contains("message")) {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("instagram://direct-inbox"));
+            intent.setPackage("com.instagram.android");
+            if (intent.resolveActivity(getPackageManager()) != null) {
+                speakAndFinish("Opening Instagram Chats...");
+                startActivity(intent);
+            } else {
+                openAppByName("instagram");
+            }
+        } else {
+            openAppByName("instagram");
         }
     }
 
