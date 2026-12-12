@@ -5,11 +5,14 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.media.AudioManager;
 import android.net.Uri;
+import android.os.Build;
 import android.provider.AlarmClock;
 import android.provider.ContactsContract;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.telecom.TelecomManager;
 
 import java.util.Calendar;
 import java.util.List;
@@ -40,6 +43,30 @@ public class ActionRegistry {
             return sendSmsMessage(context, command);
         } else if (command.contains("youtube") || (command.contains("play") && !command.contains("call"))) {
             return searchYouTube(command);
+        } else if (command.contains("answer call") || command.contains("pick up")) {
+            return answerCall(context);
+        } else if (command.contains("end call") || command.contains("hang up") || command.contains("disconnect")) {
+            return endCall(context);
+        } else if (command.contains("speaker on")) {
+            return setSpeakerphone(context, true);
+        } else if (command.contains("speaker off")) {
+            return setSpeakerphone(context, false);
+        } else if (command.contains("mute call") || command.contains("mute")) {
+            return setMicrophoneMute(context, true);
+        } else if (command.contains("unmute call") || command.contains("unmute")) {
+            return setMicrophoneMute(context, false);
+        } else if (command.contains("add call") || command.contains("merge calls") || command.contains("conference")) {
+            return manageConferenceCall(context);
+        } else if (command.contains("clear recent apps") || command.contains("clear recents")) {
+            return clearRecentApps();
+        } else if (command.equals("home") || command.contains("go home")) {
+            return goHome();
+        } else if (command.equals("back") || command.contains("go back")) {
+            return goBack();
+        } else if (command.contains("recent apps")) {
+            return showRecents();
+        } else if (command.contains("close ") || command.contains("exit ")) {
+            return closeApp(context, command);
         } else if (command.contains("call") || command.contains("dial")) {
             return makeCall(context, command);
         } else if (command.contains("open") || command.contains("launch") || command.contains("start")) {
@@ -75,7 +102,6 @@ public class ActionRegistry {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(query)));
             return new ActionResult(true, "Searching Google for " + (query.isEmpty() ? "anything" : query) + "...", intent);
         } else {
-            // Universal Fallback: check if command matches any installed app name before falling back to web search
             ActionResult appResult = openAppByName(context, "open " + command);
             if (appResult.isSuccess() && appResult.getIntent() != null) {
                 return appResult;
@@ -83,6 +109,118 @@ public class ActionRegistry {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(command)));
             return new ActionResult(true, "Searching the web for: \"" + command + "\"...", intent);
         }
+    }
+
+    private static ActionResult answerCall(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                TelecomManager tm = (TelecomManager) context.getSystemService(Context.TELECOM_SERVICE);
+                if (tm != null) {
+                    tm.acceptRingingCall();
+                    return new ActionResult(true, "Answering incoming call...", null);
+                }
+            } catch (SecurityException e) {
+                return new ActionResult(false, "Permission missing to answer call.", null);
+            }
+        }
+        return new ActionResult(false, "Call answering requires Android 8.0+", null);
+    }
+
+    private static ActionResult endCall(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                TelecomManager tm = (TelecomManager) context.getSystemService(Context.TELECOM_SERVICE);
+                if (tm != null) {
+                    boolean success = tm.endCall();
+                    return new ActionResult(success, success ? "Ending call..." : "No active call to end.", null);
+                }
+            } catch (SecurityException e) {
+                return new ActionResult(false, "Permission missing to end call.", null);
+            }
+        }
+        return new ActionResult(false, "Ending call programmatically requires Android 9.0+", null);
+    }
+
+    private static ActionResult setSpeakerphone(Context context, boolean on) {
+        try {
+            AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+            if (am != null) {
+                am.setSpeakerphoneOn(on);
+                return new ActionResult(true, "Speakerphone " + (on ? "turned on" : "turned off") + ".", null);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return new ActionResult(false, "Failed to adjust speakerphone.", null);
+    }
+
+    private static ActionResult setMicrophoneMute(Context context, boolean mute) {
+        try {
+            AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+            if (am != null) {
+                am.setMicrophoneMute(mute);
+                return new ActionResult(true, "Microphone " + (mute ? "muted" : "unmuted") + ".", null);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return new ActionResult(false, "Failed to adjust microphone mute state.", null);
+    }
+
+    private static ActionResult manageConferenceCall(Context context) {
+        try {
+            TelecomManager tm = (TelecomManager) context.getSystemService(Context.TELECOM_SERVICE);
+            if (tm != null) {
+                tm.showInCallScreen(false);
+                return new ActionResult(true, "Opening In-Call screen for conference management...", null);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return new ActionResult(true, "Opening dialer / in-call screen...", new Intent(Intent.ACTION_DIAL));
+    }
+
+    private static ActionResult clearRecentApps() {
+        if (AiraAccessibilityService.instance != null) {
+            AiraAccessibilityService.instance.clearRecentApps();
+            return new ActionResult(true, "Clearing recent apps...", null);
+        }
+        return new ActionResult(false, "Accessibility Service is not enabled. Please enable it in Settings.", null);
+    }
+
+    private static ActionResult goHome() {
+        if (AiraAccessibilityService.instance != null) {
+            AiraAccessibilityService.instance.performHome();
+            return new ActionResult(true, "Going home...", null);
+        }
+        Intent intent = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return new ActionResult(true, "Going home...", intent);
+    }
+
+    private static ActionResult goBack() {
+        if (AiraAccessibilityService.instance != null) {
+            AiraAccessibilityService.instance.performBack();
+            return new ActionResult(true, "Going back...", null);
+        }
+        return new ActionResult(false, "Accessibility Service not enabled for back action.", null);
+    }
+
+    private static ActionResult showRecents() {
+        if (AiraAccessibilityService.instance != null) {
+            AiraAccessibilityService.instance.performRecents();
+            return new ActionResult(true, "Opening recent apps...", null);
+        }
+        return new ActionResult(false, "Accessibility Service not enabled for recent apps.", null);
+    }
+
+    private static ActionResult closeApp(Context context, String command) {
+        String appName = command.replace("close", "").replace("exit", "").replace("app", "").trim();
+        if (AiraAccessibilityService.instance != null) {
+            AiraAccessibilityService.instance.performHome();
+            return new ActionResult(true, "Closed " + (appName.isEmpty() ? "app" : appName) + ".", null);
+        }
+        Intent intent = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return new ActionResult(true, "Closing app...", intent);
     }
 
     private static ActionResult handleInstagramCommand(Context context, String command) {

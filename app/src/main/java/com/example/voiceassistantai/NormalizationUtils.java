@@ -24,7 +24,7 @@ public class NormalizationUtils {
             return "telegram";
         }
 
-        // Substring / Phrasing replacements
+        // Substring / Phrasing replacements & Tanglish / Slang normalization
         cmd = cmd.replace("what's up", "whatsapp")
                 .replace("whtsup", "whatsapp")
                 .replace("whats up", "whatsapp")
@@ -56,8 +56,21 @@ public class NormalizationUtils {
                 .replace("pesu", "say")
                 .replace("apram", "then")
                 .replace("pinbe", "then")
-                .replace("call chey", "call")
-                .replace("phone panru", "call");
+                .replace("call lift chey", "answer call")
+                .replace("lift call", "answer call")
+                .replace("pick up", "answer call")
+                .replace("answer the call", "answer call")
+                .replace("call end chey", "end call")
+                .replace("cut call", "end call")
+                .replace("hang up", "end call")
+                .replace("disconnect call", "end call")
+                .replace("turn on speaker", "speaker on")
+                .replace("turn off speaker", "speaker off")
+                .replace("mute call", "mute call")
+                .replace("mute mic", "mute call")
+                .replace("unmute call", "unmute call")
+                .replace("unmute mic", "unmute call")
+                .replace("conference call", "merge calls");
 
         return cmd;
     }
