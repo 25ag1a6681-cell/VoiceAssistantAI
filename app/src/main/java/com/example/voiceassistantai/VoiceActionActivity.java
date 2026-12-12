@@ -33,7 +33,7 @@ public class VoiceActionActivity extends AppCompatActivity {
         tts = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) {
                 tts.setLanguage(Locale.US);
-                speak("Yes Master, I'm listening");
+                speak("Yes Master, how can I help you?");
                 new android.os.Handler(getMainLooper()).postDelayed(this::startVoiceRecognition, 1200);
             } else {
                 startVoiceRecognition();
@@ -70,6 +70,35 @@ public class VoiceActionActivity extends AppCompatActivity {
     }
 
     private void processCommand(String command) {
+        // Normalize pronunciation, Tanglish, and slang
+        command = command.replace("what's up", "whatsapp")
+                .replace("whtsup", "whatsapp")
+                .replace("whats up", "whatsapp")
+                .replace("you tube", "youtube")
+                .replace("youtub", "youtube")
+                .replace("instagaram", "instagram")
+                .replace("insta", "instagram")
+                .replace("chey", "open")
+                .replace("pampinchu", "send")
+                .replace("chupinchu", "open")
+                .replace("penchu", "increase");
+
+        // Handle multi-step commands
+        if (command.contains(" and ") || command.contains(",")) {
+            String[] steps = command.split(" and |,");
+            for (String step : steps) {
+                String subCmd = step.trim();
+                if (!subCmd.isEmpty()) {
+                    executeSingleCommand(subCmd);
+                }
+            }
+            return;
+        }
+
+        executeSingleCommand(command);
+    }
+
+    private void executeSingleCommand(String command) {
         if (command.contains("hello") || command.contains("hi") || command.contains("hey")) {
             speakAndFinish("Hello Master! Task executed.");
         } else if (command.contains("time") || command.contains("clock")) {
