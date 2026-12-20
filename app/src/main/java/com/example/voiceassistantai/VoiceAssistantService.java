@@ -75,8 +75,8 @@ public class VoiceAssistantService extends Service {
     private void handleWakeWordDetected() {
         if (!isRunning) return;
         // 1. Standby listener is already paused/released by JarvisAudioEngine on wake word detection.
-        // 2. Play short acknowledgment via TTS ("Yes Master, how can I help you?")
-        audioEngine.speak("Yes Master, how can I help you?", () -> {
+        // 2. Play short acoustic feedback ("Yes?")
+        audioEngine.speak("Yes?", () -> {
             // 3. Open full command recognition session with 10-second silence timeout
             audioEngine.startCommandListening(command -> {
                 if (command != null && !command.trim().isEmpty()) {

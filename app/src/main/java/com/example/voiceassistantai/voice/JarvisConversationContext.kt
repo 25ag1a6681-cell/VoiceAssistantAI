@@ -30,7 +30,9 @@ class JarvisConversationContext {
         // If user query is a follow-up ("give me one example", "make it simpler", "tell me more", "how", "why")
         if (lower.startsWith("give me") || lower.startsWith("make it") || lower.startsWith("tell me more") ||
             lower.startsWith("how") || lower.startsWith("why") || lower.startsWith("what about") ||
-            lower.contains("it") || lower.contains("that")) {
+            lower.contains("it") || lower.contains("that") ||
+            lower.contains("oru example") || lower.contains("inka") || lower.contains("koncham") ||
+            lower.contains("simpler ah") || lower.contains("vera")) {
             return "Regarding previous topic '$activeTopic' ('${lastTurn.userQuery} -> ${lastTurn.aiResponse}'): $newQuery"
         }
         return newQuery
