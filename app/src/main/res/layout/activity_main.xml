@@ -6,15 +6,32 @@
     android:background="#FFFFFF">
 
     <!-- Header Toolbar / Title -->
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="#10a37f"
         android:padding="16dp"
-        android:text="ChatGPT Voice Assistant"
-        android:textColor="@android:color/white"
-        android:textSize="18sp"
-        android:textStyle="bold" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="AIRA Voice Assistant"
+            android:textColor="@android:color/white"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnSettings"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:text="⚙️ Settings"
+            android:textSize="12sp"
+            android:backgroundTint="#0d8063"
+            android:textColor="@android:color/white" />
+    </LinearLayout>
 
     <!-- Chat Message List -->
     <androidx.recyclerview.widget.RecyclerView
@@ -39,7 +56,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="Message ChatGPT..."
+            android:hint="Message AIRA..."
             android:inputType="text|textLongMessage"
             android:padding="12dp"
             android:maxLines="4" />

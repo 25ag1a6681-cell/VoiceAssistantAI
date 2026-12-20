@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#121212"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="32dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="AIRA Assistant Settings"
+            android:textColor="#FFFFFF"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:layout_marginBottom="24dp" />
+
+        <!-- Wake Word Settings Card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#1E1E1E"
+            android:padding="16dp"
+            android:layout_marginBottom="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Wake Word Configuration"
+                android:textColor="#03DAC5"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="12dp" />
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/switchHeyAira"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Hey AIRA Wake Word"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:checked="true"
+                android:layout_marginBottom="12dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Wake-Word Sensitivity"
+                android:textColor="#B0B0B0"
+                android:textSize="14sp"
+                android:layout_marginBottom="4dp" />
+
+            <SeekBar
+                android:id="@+id/seekBarSensitivity"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="100"
+                android:progress="75"
+                android:layout_marginBottom="4dp" />
+
+            <TextView
+                android:id="@+id/tvSensitivityValue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Sensitivity: 75%"
+                android:textColor="#808080"
+                android:textSize="12sp"
+                android:layout_marginBottom="12dp" />
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/switchVoiceResponse"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Voice Response / TTS"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:checked="true"
+                android:layout_marginBottom="12dp" />
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/switchBackgroundListening"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Background Listening Service"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:checked="true" />
+        </LinearLayout>
+
+        <!-- Status & Permissions Card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#1E1E1E"
+            android:padding="16dp"
+            android:layout_marginBottom="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="System Status &amp; Permissions"
+                android:textColor="#03DAC5"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="12dp" />
+
+            <TextView
+                android:id="@+id/tvMicStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Microphone Permission: Granted"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:layout_marginBottom="8dp" />
+
+            <Button
+                android:id="@+id/btnGrantMic"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Request Microphone Permission"
+                android:backgroundTint="#333333"
+                android:textColor="#FFFFFF"
+                android:layout_marginBottom="12dp" />
+
+            <TextView
+                android:id="@+id/tvDefaultAssistantStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Default Assistant Status: Not Configured"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:layout_marginBottom="8dp" />
+
+            <Button
+                android:id="@+id/btnOpenDefaultAssistant"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Configure Default Assistant App"
+                android:backgroundTint="#03DAC5"
+                android:textColor="#000000"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Test Actions Card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#1E1E1E"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Testing &amp; Diagnostics"
+                android:textColor="#03DAC5"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="12dp" />
+
+            <Button
+                android:id="@+id/btnTestWakeWord"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Test Wake Word (&quot;Hey AIRA&quot;)"
+                android:backgroundTint="#6200EE"
+                android:textColor="#FFFFFF"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>

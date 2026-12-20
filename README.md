@@ -266,3 +266,15 @@ Fork the repository, create feature branches, test thoroughly, and submit Pull R
 
 ### 45. License & Open Source Attribution
 Distributed under the MIT License. See LICENSE for details.
+
+### 46. Enabling AIRA as Default Digital Assistant App
+To set AIRA as your device's default digital assistant (Google Assistant style):
+1. Open Android **Settings** -> **Apps** -> **Default apps** -> **Digital assistant app** (or Default digital assistant app).
+2. Select **VoiceAssistantAI (AIRA)** from the list of available assistant applications.
+3. Once selected, saying your wake word or triggering the assistant (via long-press home or assistant gesture) will instantly invoke AIRA's voice interaction session (`JarvisVoiceInteractionService`).
+
+### 47. Using the "Hey AIRA" Wake Word & Voice Interaction
+- **Wake Word Phrasing**: AIRA listens for **"Hey AIRA"**, **"Hey Ayra"**, and **"Hi AIRA"**.
+- **Audio Feedback & 10-Second Silence Timeout**: Upon detecting the wake word, AIRA provides voice feedback (*"Yes Master, I'm listening"*) and listens for commands with a robust 10-second silence timeout (`EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS = 10000L`).
+- **Seamless Operation**: Commands are processed via `JarvisCommandProcessor` and `ActionRegistry` while keeping the current foreground application (WhatsApp, YouTube, Instagram, etc.) running without interruption or unwanted screen switching.
+- **Settings & Testing**: Tap the **⚙️ Settings** button on the main dashboard to configure wake-word sensitivity, voice responses, background listening status, and test wake-word detection.

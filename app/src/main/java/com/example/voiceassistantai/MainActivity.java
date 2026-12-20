@@ -28,7 +28,7 @@ public class MainActivity extends AppCompatActivity {
 
     private RecyclerView recyclerViewChat;
     private EditText etMessage;
-    private Button btnSend, btnSpeak;
+    private Button btnSend, btnSpeak, btnSettings;
     private TextToSpeech tts;
     private SpeechRecognizer speechRecognizer;
     private List<ChatMessage> messageList;
@@ -53,6 +53,9 @@ public class MainActivity extends AppCompatActivity {
         etMessage = findViewById(R.id.etMessage);
         btnSend = findViewById(R.id.btnSend);
         btnSpeak = findViewById(R.id.btnSpeak);
+        btnSettings = findViewById(R.id.btnSettings);
+
+        btnSettings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
 
         messageList = new ArrayList<>();
         chatAdapter = new ChatAdapter(messageList);
@@ -69,7 +72,7 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        addAiMessage("Hello! I am Jarvis, your AI Mobile Assistant. Speak any command naturally—send WhatsApp messages, text, search YouTube, open apps, or make calls in any phrasing!");
+        addAiMessage("Hello! I am AIRA, your AI Mobile Assistant. Speak any command naturally—send WhatsApp messages, text, search YouTube, open apps, or make calls in any phrasing!");
 
         btnSend.setOnClickListener(v -> {
             String text = etMessage.getText().toString().trim();
@@ -146,7 +149,7 @@ public class MainActivity extends AppCompatActivity {
             speechRecognizer.setRecognitionListener(new RecognitionListener() {
                 @Override
                 public void onReadyForSpeech(Bundle params) {
-                    Toast.makeText(MainActivity.this, "Jarvis is listening...", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "AIRA is listening...", Toast.LENGTH_SHORT).show();
                 }
 
                 @Override public void onBeginningOfSpeech() {}
@@ -178,7 +181,7 @@ public class MainActivity extends AppCompatActivity {
             Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault());
-            intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Jarvis is listening...");
+            intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "AIRA is listening...");
             // 10-Second Silence Timeout & Robust Speech Handling
             intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 10000L);
             intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 10000L);
