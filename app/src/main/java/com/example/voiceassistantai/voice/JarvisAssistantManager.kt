@@ -12,7 +12,7 @@ class JarvisAssistantManager(private val context: Context) {
 
     fun startListeningWithPrompt(prompt: String, onFinished: (String) -> Unit) {
         audioEngine.speak(prompt) {
-            audioEngine.startListeningWithCallback { command ->
+            audioEngine.startCommandListening { command ->
                 if (!command.isNullOrBlank()) {
                     scope.launch {
                         val response = commandProcessor.processCommandAsync(command)

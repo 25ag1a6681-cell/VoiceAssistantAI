@@ -21,8 +21,6 @@ import com.example.voiceassistantai.voice.JarvisAudioEngine;
 import com.example.voiceassistantai.voice.JarvisCommandProcessor;
 
 import kotlin.Unit;
-import kotlin.jvm.functions.Function0;
-import kotlin.jvm.functions.Function1;
 
 public class VoiceAssistantService extends Service {
 
@@ -42,7 +40,7 @@ public class VoiceAssistantService extends Service {
 
         Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle("AIRA Voice Assistant")
-                .setContentText("AIRA is actively listening in the background.")
+                .setContentText("AIRA is in low-power standby mode, listening for wake-word.")
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentIntent(pendingIntent)
                 .setOngoing(true)
@@ -55,35 +53,52 @@ public class VoiceAssistantService extends Service {
         }
 
         commandProcessor = new JarvisCommandProcessor(this);
-        audioEngine = new JarvisAudioEngine(this, new Function1<String, Unit>() {
-            @Override
-            public Unit invoke(String command) {
-                if (command != null && !command.trim().isEmpty()) {
-                    commandProcessor.processCommand(command, new Function1<String, Unit>() {
-                        @Override
-                        public Unit invoke(String response) {
-                            audioEngine.speak(response, new Function0<Unit>() {
-                                @Override
-                                public Unit invoke() {
-                                    startBackgroundListening();
-                                    return Unit.INSTANCE;
-                                }
-                            });
-                            return Unit.INSTANCE;
-                        }
-                    });
-                } else {
-                    handler.postDelayed(() -> startBackgroundListening(), 1000);
+
+        // Separate Low-Power Standby Wake-Word Detection from Full Command Recognition
+        audioEngine = new JarvisAudioEngine(
+                this,
+                () -> {
+                    // Wake Word Detected in Standby
+                    handleWakeWordDetected();
+                    return Unit.INSTANCE;
+                },
+                command -> {
+                    // Command Result callback
+                    return Unit.INSTANCE;
                 }
-                return Unit.INSTANCE;
-            }
-        });
+        );
 
         isRunning = true;
-        startBackgroundListening();
+        startStandbyMode();
     }
 
-    private void startBackgroundListening() {
+    private void handleWakeWordDetected() {
+        if (!isRunning) return;
+        // 1. Standby listener is already paused/released by JarvisAudioEngine on wake word detection.
+        // 2. Play short acknowledgment via TTS ("Yes Master, how can I help you?")
+        audioEngine.speak("Yes Master, how can I help you?", () -> {
+            // 3. Open full command recognition session with 10-second silence timeout
+            audioEngine.startCommandListening(command -> {
+                if (command != null && !command.trim().isEmpty()) {
+                    commandProcessor.processCommand(command, response -> {
+                        // 4. Speak response and cleanly return to low-power standby detection
+                        audioEngine.speak(response, () -> {
+                            startStandbyMode();
+                            return Unit.INSTANCE;
+                        });
+                        return Unit.INSTANCE;
+                    });
+                } else {
+                    // If no command recognized, return to low-power standby detection
+                    handler.postDelayed(this::startStandbyMode, 1000);
+                }
+                return Unit.INSTANCE;
+            });
+            return Unit.INSTANCE;
+        });
+    }
+
+    private void startStandbyMode() {
         if (!isRunning) return;
         SharedPreferences prefs = getSharedPreferences("aira_prefs", Context.MODE_PRIVATE);
         boolean backgroundListening = prefs.getBoolean("key_background_listening", true);
@@ -92,7 +107,7 @@ public class VoiceAssistantService extends Service {
         if (backgroundListening && heyAiraEnabled) {
             handler.postDelayed(() -> {
                 if (isRunning && audioEngine != null) {
-                    audioEngine.startListening();
+                    audioEngine.startStandbyListening();
                 }
             }, 500);
         }
