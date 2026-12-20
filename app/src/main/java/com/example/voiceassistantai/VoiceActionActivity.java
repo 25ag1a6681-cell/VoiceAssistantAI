@@ -8,6 +8,7 @@ import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -29,8 +30,7 @@ public class VoiceActionActivity extends AppCompatActivity {
         tts = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) {
                 tts.setLanguage(Locale.US);
-                speak("Yes Master, how can I help you?");
-                new Handler(Looper.getMainLooper()).postDelayed(this::startVoiceRecognition, 1200);
+                startVoiceRecognition();
             } else {
                 startVoiceRecognition();
             }
@@ -87,10 +87,6 @@ public class VoiceActionActivity extends AppCompatActivity {
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault());
             intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Jarvis is listening...");
-            // 10-Second Silence Timeout & Robust Speech Handling
-            intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 10000L);
-            intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 10000L);
-            intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 10000L);
 
             speechRecognizer.startListening(intent);
         } else {
@@ -102,7 +98,6 @@ public class VoiceActionActivity extends AppCompatActivity {
     private void processCommand(String rawCommand) {
         String normalized = NormalizationUtils.normalizeCommand(rawCommand);
 
-        // Multi-Step Command Execution (separated by "and", ",", "then", "apram", "pinbe")
         if (normalized.contains(" and ") || normalized.contains(",") || normalized.contains(" then ") || normalized.contains(" apram ") || normalized.contains(" pinbe ")) {
             String[] steps = normalized.split(" and |, | then | apram | pinbe ");
             for (String step : steps) {
@@ -134,8 +129,21 @@ public class VoiceActionActivity extends AppCompatActivity {
 
     private void speakAndFinish(String message) {
         if (tts != null) {
-            tts.speak(message, TextToSpeech.QUEUE_FLUSH, null, null);
-            new Handler(Looper.getMainLooper()).postDelayed(this::finish, 2500);
+            tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override
+                public void onStart(String utteranceId) {}
+
+                @Override
+                public void onDone(String utteranceId) {
+                    finish();
+                }
+
+                @Override
+                public void onError(String utteranceId) {
+                    finish();
+                }
+            });
+            tts.speak(message, TextToSpeech.QUEUE_FLUSH, null, "VoiceActionDone");
         } else {
             finish();
         }

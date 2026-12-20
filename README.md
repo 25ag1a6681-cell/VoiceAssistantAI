@@ -237,8 +237,17 @@ Standard fork & pull request workflow.
 ### 46. License & Open Source Attribution
 MIT License.
 
-### 47. Enabling Aira as Default Digital Assistant App
-Configuring Aira as the default device digital assistant.
+### 47. Enabling Aira as Default Digital Assistant App & Troubleshooting
+To enable Aira as your default digital assistant app and ensure seamless background wake-word activation:
+1. **Default Assistant Configuration**:
+   - Go to **Android Settings** -> **Apps** -> **Default apps** -> **Digital assistant app** (or **Default assistant app**).
+   - Select **VoiceAssistantAI (Aira)** as your default digital assistant.
+   - This binds `JarvisVoiceInteractionService` (`BIND_VOICE_INTERACTION`) and `ACTION_ASSIST` intents so Aira responds instantly when invoking the assistant.
+2. **Background Wake-Word & Microphone Troubleshooting**:
+   - **Background Listening Foreground Service**: `VoiceAssistantService` runs as a robust foreground service with `foregroundServiceType="microphone"`, maintaining an active persistent notification channel ("AIRA is actively listening in the background").
+   - **Other Apps Open (YouTube, WhatsApp, Instagram, Chrome)**: If microphone access is temporarily contested or speech recognition errors occur (`ERROR_RECOGNIZER_BUSY`, `ERROR_SPEECH_TIMEOUT`), Aira automatically catches exceptions and restarts listening within 500ms, ensuring 24/7 background listening robustness without black screens or UI freezing.
+   - **Battery Optimization Exemption**: To prevent Android OS from dozing or killing background listening when heavy apps like YouTube or WhatsApp are running, disable battery optimization for VoiceAssistantAI in **Settings -> Apps -> VoiceAssistantAI -> Battery -> Unrestricted**.
 
 ### 48. Using the Wake Word & Voice Interaction
-Using `"Hey Aira"` with conversational memory, barge-in interruption, and hybrid execution.
+- **"Hey AIRA" / Voice Trigger**: Say "Hey AIRA" or invoke the assistant via device assist gestures.
+- **Instant Response Routing & Barge-In**: Local intent handling (<300ms for app opening, calls, time, settings, alarms, YouTube search) executes instantly. If Aira is speaking via TTS and you speak a new command, real-time barge-in (`tts.stop()`) interrupts playback immediately and processes your new command without delay.

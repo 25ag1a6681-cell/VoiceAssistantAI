@@ -9,13 +9,13 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import java.util.Locale
 
 class JarvisAudioEngine(
@@ -48,7 +48,6 @@ class JarvisAudioEngine(
     fun startListeningWithCallback(callback: (String?) -> Unit) {
         handler.post {
             try {
-                // Real-Time Barge-In Interruption: If TTS is speaking, stop immediately when listening requested
                 if (_isSpeakingState.value) {
                     stopTtsPlayback()
                 }
@@ -61,7 +60,6 @@ class JarvisAudioEngine(
                                 _isListeningState.value = true
                             }
                             override fun onBeginningOfSpeech() {
-                                // Barge-in: User started speaking while AI was speaking
                                 if (_isSpeakingState.value) {
                                     stopTtsPlayback()
                                 }
@@ -71,7 +69,9 @@ class JarvisAudioEngine(
                             override fun onEndOfSpeech() {}
                             override fun onError(error: Int) {
                                 _isListeningState.value = false
-                                callback(null)
+                                handler.postDelayed({
+                                    callback(null)
+                                }, 300)
                             }
                             override fun onResults(results: Bundle?) {
                                 _isListeningState.value = false
@@ -91,9 +91,6 @@ class JarvisAudioEngine(
                         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                         putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
                         putExtra(RecognizerIntent.EXTRA_PROMPT, "Aira listening...")
-                        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 10000L)
-                        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 10000L)
-                        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 10000L)
                     }
 
                     speechRecognizer?.startListening(intent)
@@ -111,12 +108,24 @@ class JarvisAudioEngine(
         handler.post {
             try {
                 _isSpeakingState.value = true
-                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "AiraTTS")
-                val delay = (text.length * 60).toLong().coerceAtLeast(1500L)
-                handler.postDelayed({
-                    _isSpeakingState.value = false
-                    onDone?.invoke()
-                }, delay)
+                tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {
+                        _isSpeakingState.value = true
+                    }
+                    override fun onDone(utteranceId: String?) {
+                        _isSpeakingState.value = false
+                        handler.post {
+                            onDone?.invoke()
+                        }
+                    }
+                    override fun onError(utteranceId: String?) {
+                        _isSpeakingState.value = false
+                        handler.post {
+                            onDone?.invoke()
+                        }
+                    }
+                })
+                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "AiraUtteranceId")
             } catch (e: Exception) {
                 e.printStackTrace()
                 _isSpeakingState.value = false

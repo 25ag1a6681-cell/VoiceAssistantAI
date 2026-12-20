@@ -8,18 +8,29 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ServiceInfo;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 
-import com.example.voiceassistantai.voice.JarvisAssistantManager;
+import com.example.voiceassistantai.voice.JarvisAudioEngine;
+import com.example.voiceassistantai.voice.JarvisCommandProcessor;
+
+import kotlin.Unit;
+import kotlin.jvm.functions.Function0;
+import kotlin.jvm.functions.Function1;
 
 public class VoiceAssistantService extends Service {
 
     private static final String CHANNEL_ID = "AiraAssistantChannel";
-    private JarvisAssistantManager assistantManager;
+    private JarvisAudioEngine audioEngine;
+    private JarvisCommandProcessor commandProcessor;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private boolean isRunning = false;
 
     @Override
     public void onCreate() {
@@ -31,24 +42,59 @@ public class VoiceAssistantService extends Service {
 
         Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle("AIRA Voice Assistant")
-                .setContentText("AIRA is ready & listening in background.")
+                .setContentText("AIRA is actively listening in the background.")
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentIntent(pendingIntent)
+                .setOngoing(true)
                 .build();
 
-        startForeground(1, notification);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+        } else {
+            startForeground(1, notification);
+        }
 
-        assistantManager = new JarvisAssistantManager(this);
-        checkAndListen();
+        commandProcessor = new JarvisCommandProcessor(this);
+        audioEngine = new JarvisAudioEngine(this, new Function1<String, Unit>() {
+            @Override
+            public Unit invoke(String command) {
+                if (command != null && !command.trim().isEmpty()) {
+                    commandProcessor.processCommand(command, new Function1<String, Unit>() {
+                        @Override
+                        public Unit invoke(String response) {
+                            audioEngine.speak(response, new Function0<Unit>() {
+                                @Override
+                                public Unit invoke() {
+                                    startBackgroundListening();
+                                    return Unit.INSTANCE;
+                                }
+                            });
+                            return Unit.INSTANCE;
+                        }
+                    });
+                } else {
+                    handler.postDelayed(() -> startBackgroundListening(), 1000);
+                }
+                return Unit.INSTANCE;
+            }
+        });
+
+        isRunning = true;
+        startBackgroundListening();
     }
 
-    private void checkAndListen() {
+    private void startBackgroundListening() {
+        if (!isRunning) return;
         SharedPreferences prefs = getSharedPreferences("aira_prefs", Context.MODE_PRIVATE);
         boolean backgroundListening = prefs.getBoolean("key_background_listening", true);
         boolean heyAiraEnabled = prefs.getBoolean("key_hey_aira_enabled", true);
 
         if (backgroundListening && heyAiraEnabled) {
-            // Background service standby for wake word or hotword activation
+            handler.postDelayed(() -> {
+                if (isRunning && audioEngine != null) {
+                    audioEngine.startListening();
+                }
+            }, 500);
         }
     }
 
@@ -68,8 +114,9 @@ public class VoiceAssistantService extends Service {
 
     @Override
     public void onDestroy() {
-        if (assistantManager != null) {
-            assistantManager.destroy();
+        isRunning = false;
+        if (audioEngine != null) {
+            audioEngine.destroy();
         }
         super.onDestroy();
     }

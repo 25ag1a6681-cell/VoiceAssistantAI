@@ -12,7 +12,6 @@ class JarvisVoiceSession(context: Context) : VoiceInteractionSession(context) {
 
     override fun onCreate() {
         super.onCreate()
-        // Critical: setUiEnabled(false) prevents showing assistant window / stealing screen focus / black screen
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             setUiEnabled(false)
         }
@@ -32,9 +31,7 @@ class JarvisVoiceSession(context: Context) : VoiceInteractionSession(context) {
 
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
-        audioEngine.speak("Yes Master, Jarvis is listening...") {
-            audioEngine.startListening()
-        }
+        audioEngine.startListening()
     }
 
     override fun onHide() {
