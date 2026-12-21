@@ -39,8 +39,8 @@ public class VoiceAssistantService extends Service {
         PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, notificationIntent, PendingIntent.FLAG_IMMUTABLE);
 
         Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle("AIRA Voice Assistant")
-                .setContentText("AIRA is in low-power standby mode, listening for wake-word.")
+                .setContentTitle("AIRA Voice Assistant (Gemini Live)")
+                .setContentText("AIRA is running in Gemini Live real-time conversational mode.")
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentIntent(pendingIntent)
                 .setOngoing(true)
@@ -75,25 +75,33 @@ public class VoiceAssistantService extends Service {
     private void handleWakeWordDetected() {
         if (!isRunning) return;
         // 1. Standby listener is already paused/released by JarvisAudioEngine on wake word detection.
-        // 2. Play short acoustic feedback ("Yes?")
-        audioEngine.speak("Yes?", () -> {
-            // 3. Open full command recognition session with 10-second silence timeout
-            audioEngine.startCommandListening(command -> {
-                if (command != null && !command.trim().isEmpty()) {
-                    commandProcessor.processCommand(command, response -> {
-                        // 4. Speak response and cleanly return to low-power standby detection
-                        audioEngine.speak(response, () -> {
-                            startStandbyMode();
-                            return Unit.INSTANCE;
-                        });
+        // 2. Play short acoustic feedback and enter Gemini Live continuous conversational session loop
+        audioEngine.speak("Yes, Master?", () -> {
+            startConversationalTurn();
+            return Unit.INSTANCE;
+        });
+    }
+
+    private void startConversationalTurn() {
+        if (!isRunning) return;
+        // 3. Open full command recognition session with 10-second silence timeout & Barge-In support
+        audioEngine.startCommandListening(command -> {
+            if (command != null && !command.trim().isEmpty()) {
+                commandProcessor.processCommand(command, response -> {
+                    // 4. Speak response and automatically continue Gemini Live conversational session loop for follow-ups
+                    audioEngine.speak(response, () -> {
+                        startConversationalTurn();
                         return Unit.INSTANCE;
                     });
-                } else {
-                    // If no command recognized, return to low-power standby detection
-                    handler.postDelayed(this::startStandbyMode, 1000);
-                }
-                return Unit.INSTANCE;
-            });
+                    return Unit.INSTANCE;
+                });
+            } else {
+                // If silence or no command recognized, gracefully return to low-power standby detection
+                audioEngine.speak("I am standing by. Say Hey AIRA whenever you need me.", () -> {
+                    startStandbyMode();
+                    return Unit.INSTANCE;
+                });
+            }
             return Unit.INSTANCE;
         });
     }
@@ -117,7 +125,7 @@ public class VoiceAssistantService extends Service {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel serviceChannel = new NotificationChannel(
                     CHANNEL_ID,
-                    "AIRA Voice Assistant Service",
+                    "AIRA Gemini Live Voice Assistant Service",
                     NotificationManager.IMPORTANCE_LOW
             );
             NotificationManager manager = getSystemService(NotificationManager.class);

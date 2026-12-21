@@ -19,6 +19,7 @@ import androidx.core.app.ActivityCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -116,7 +117,7 @@ class JarvisAudioEngine(
                                             break
                                         }
                                     }
-                                    delay(120) // Low power polling interval
+                                    delay(100) // Optimized low power polling interval
                                 }
                             }
                         }
@@ -162,9 +163,13 @@ class JarvisAudioEngine(
                                 _isListeningState.value = true
                             }
                             override fun onBeginningOfSpeech() {
+                                // Real-Time Barge-In Interruption:
+                                // If user starts speaking while AIRA is speaking or generating response,
+                                // instantly stop TTS playback and cancel ongoing response jobs.
                                 if (_isSpeakingState.value) {
                                     stopTtsPlayback()
                                 }
+                                coroutineScope.coroutineContext.cancelChildren()
                             }
                             override fun onRmsChanged(rmsdB: Float) {}
                             override fun onBufferReceived(buffer: ByteArray?) {}
@@ -173,7 +178,7 @@ class JarvisAudioEngine(
                                 _isListeningState.value = false
                                 handler.postDelayed({
                                     callback(null)
-                                }, 300)
+                                }, 250)
                             }
                             override fun onResults(results: Bundle?) {
                                 _isListeningState.value = false
@@ -192,7 +197,7 @@ class JarvisAudioEngine(
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                         putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
-                        putExtra(RecognizerIntent.EXTRA_PROMPT, "Aira listening for command...")
+                        putExtra(RecognizerIntent.EXTRA_PROMPT, "AIRA live session listening...")
                         putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 10000L)
                         putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 10000L)
                         putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 10000L)
@@ -230,7 +235,7 @@ class JarvisAudioEngine(
                         }
                     }
                 })
-                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "AiraUtteranceId")
+                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "AiraLiveUtteranceId")
             } catch (e: Exception) {
                 e.printStackTrace()
                 _isSpeakingState.value = false
